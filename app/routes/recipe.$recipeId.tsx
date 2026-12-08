@@ -15,6 +15,7 @@ import {
   unlikeRecipe,
 } from "@/firebase/data";
 import { getUser } from "@/firebase/auth";
+import { consumeInitialHydration } from "@/lib/hydration.client";
 
 export const handle = { hideHeader: true };
 
@@ -58,28 +59,27 @@ export async function loader({ params }: Route.LoaderArgs) {
   );
 }
 
-let isInitialRecipeRequest = true;
-
-// Hydrates `isLiked` from IndexedDB auth and runs subsequent navigations directly in the browser
+// Hydrates `isLiked` from IndexedDB auth in parallel and queries Firestore directly on SPA navigations
 export async function clientLoader({
+  request,
   params,
   serverLoader,
 }: Route.ClientLoaderArgs) {
-  const wasInitial = isInitialRecipeRequest;
-  isInitialRecipeRequest = false;
-  if (!params.recipeId) {
+  const isInitial = consumeInitialHydration(request.url);
+  const recipeId = params.recipeId;
+  if (!recipeId) {
     throw data("No recipe ID provided", { status: 400 });
   }
 
-  const user = await getUser();
-  if (wasInitial) {
-    const serverData = await serverLoader();
-    if (!user) {
-      return serverData;
-    }
-    const isLiked = await isRecipeLikedByUser(user.uid, params.recipeId).catch(
-      () => false
-    );
+  const likedPromise = getUser().then((user) =>
+    user ? isRecipeLikedByUser(user.uid, recipeId).catch(() => false) : false
+  );
+
+  if (isInitial) {
+    const [serverData, isLiked] = await Promise.all([
+      serverLoader(),
+      likedPromise,
+    ]);
     return {
       recipe: serverData.recipe,
       isLiked,
@@ -87,10 +87,8 @@ export async function clientLoader({
   }
 
   const [recipe, isLiked] = await Promise.all([
-    getRecipe(params.recipeId),
-    user
-      ? isRecipeLikedByUser(user.uid, params.recipeId).catch(() => false)
-      : Promise.resolve(false),
+    getRecipe(recipeId),
+    likedPromise,
   ]);
   if (!recipe) {
     throw data("Recipe not found", { status: 404 });
@@ -103,7 +101,6 @@ export async function clientLoader({
 clientLoader.hydrate = true as const;
 
 export function shouldRevalidate({
-  actionResult,
   currentParams,
   nextParams,
   currentUrl,
@@ -112,14 +109,6 @@ export function shouldRevalidate({
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) {
   if (formMethod && formMethod.toLowerCase() !== "get") {
-    if (
-      actionResult &&
-      typeof actionResult === "object" &&
-      "ok" in actionResult &&
-      actionResult.ok === false
-    ) {
-      return false;
-    }
     return defaultShouldRevalidate;
   }
   if (currentUrl.href === nextUrl.href) {

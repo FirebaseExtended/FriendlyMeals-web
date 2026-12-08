@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { Recipe } from "@/firebase/data";
 import { useAuthUser } from "@/firebase/auth";
+import { parseInstructionSteps } from "@/lib/instructions";
 import { cn, getRecipeTitleTransitionName, isSafeImageUrl } from "@/lib/utils";
 
 interface RecipeDetailProps {
@@ -20,30 +21,32 @@ interface RecipeDetailProps {
   readonly?: boolean;
 }
 
+type RecipeActionResult = { ok?: boolean; error?: string };
+
 const RecipeDetail: FC<RecipeDetailProps> = ({
   recipe,
   isLiked = false,
   readonly = false,
 }) => {
-  const fetcher = useFetcher<{ ok?: boolean; error?: string }>();
+  const likeFetcher = useFetcher<RecipeActionResult>();
+  const rateFetcher = useFetcher<RecipeActionResult>();
+  const deleteFetcher = useFetcher<RecipeActionResult>();
   const user = useAuthUser();
   const [hoveredStar, setHoveredStar] = useState(0);
 
-  const pendingIntent = fetcher.formData?.get("intent");
-
   const optimisticLiked =
-    user && pendingIntent === "like"
-      ? fetcher.formData?.get("nextLiked") === "true"
+    user && likeFetcher.formData
+      ? likeFetcher.formData.get("nextLiked") === "true"
       : isLiked;
 
   const optimisticLikesCount =
-    user && pendingIntent === "like" && optimisticLiked !== isLiked
+    user && likeFetcher.formData && optimisticLiked !== isLiked
       ? Math.max(0, (recipe.likes || 0) + (optimisticLiked ? 1 : -1))
       : recipe.likes || 0;
 
   const rawPendingRating =
-    user && pendingIntent === "rate"
-      ? Number(fetcher.formData?.get("rating"))
+    user && rateFetcher.formData
+      ? Number(rateFetcher.formData.get("rating"))
       : NaN;
   const pendingUserRating =
     !Number.isNaN(rawPendingRating) &&
@@ -53,12 +56,16 @@ const RecipeDetail: FC<RecipeDetailProps> = ({
       : null;
   const averageRating = recipe.averageRating || 0;
 
-  const isDeleting = pendingIntent === "delete";
+  const isDeleting = deleteFetcher.state !== "idle";
+  const actionError =
+    likeFetcher.data?.error ??
+    rateFetcher.data?.error ??
+    deleteFetcher.data?.error;
 
   const handleLikeToggle = () => {
     if (readonly) return;
 
-    void fetcher.submit(
+    void likeFetcher.submit(
       {
         intent: "like",
         nextLiked: String(!optimisticLiked),
@@ -70,7 +77,7 @@ const RecipeDetail: FC<RecipeDetailProps> = ({
   const handleRating = (newRating: number) => {
     if (readonly) return;
 
-    void fetcher.submit(
+    void rateFetcher.submit(
       {
         intent: "rate",
         rating: String(newRating),
@@ -82,13 +89,13 @@ const RecipeDetail: FC<RecipeDetailProps> = ({
   const handleDelete = () => {
     if (!user || user.uid !== recipe.authorId) return;
     if (confirm("Are you sure you want to delete this recipe?")) {
-      void fetcher.submit({ intent: "delete" }, { method: "post" });
+      void deleteFetcher.submit({ intent: "delete" }, { method: "post" });
     }
   };
 
   const isAuthor = Boolean(!readonly && user && user.uid === recipe.authorId);
   const activeRating = hoveredStar || pendingUserRating || averageRating;
-  const steps = Array.isArray(recipe.instructions) ? recipe.instructions : [];
+  const steps = parseInstructionSteps(recipe.instructions ?? "");
   const servingsDisplay =
     (recipe.servings ?? "").replace(/\s*servings?\b/i, "").trim() ||
     recipe.servings;
@@ -128,7 +135,7 @@ const RecipeDetail: FC<RecipeDetailProps> = ({
             />
           </div>
         ) : (
-          <div className="h-1.5 w-full bg-gradient-to-r from-primary/85 via-[#FF9100]/75 to-[#FFC400]/80" />
+          <div className="h-1.5 w-full bg-gradient-to-r from-primary via-emerald-500/80 to-teal-400/80" />
         )}
 
         <div className="p-6 sm:p-8 space-y-6">
@@ -210,9 +217,9 @@ const RecipeDetail: FC<RecipeDetailProps> = ({
               </fieldset>
             )}
 
-            {fetcher.data?.error && (
+            {actionError && (
               <p role="alert" className="text-xs text-destructive">
-                {fetcher.data.error}
+                {actionError}
               </p>
             )}
 
@@ -308,9 +315,11 @@ const RecipeDetail: FC<RecipeDetailProps> = ({
                           {cleanTitle}
                         </StepHeadingTag>
                       )}
-                      <p className="text-sm sm:text-base text-foreground/85 leading-relaxed">
-                        {step.content}
-                      </p>
+                      {step.content && (
+                        <p className="text-sm sm:text-base text-foreground/85 leading-relaxed">
+                          {step.content}
+                        </p>
+                      )}
                     </div>
                   </li>
                 );

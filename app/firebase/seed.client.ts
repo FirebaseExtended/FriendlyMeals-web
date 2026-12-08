@@ -1,5 +1,5 @@
 import { doc, Timestamp, writeBatch } from "firebase/firestore";
-import { db, type NewRecipeInput } from "./data";
+import { buildSearchText, db, type NewRecipeInput } from "./data";
 
 interface SeedReviewSpec {
   rating: 1 | 2 | 3 | 4 | 5;
@@ -52,28 +52,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1/4 tsp fine sea salt",
         "6 tbsp cold unsalted butter, cubed",
       ],
-      instructions: [
-        {
-          title: "Prepare the Baking Dish",
-          content:
-            "Position a rack in the center of the oven and preheat to 375°F (190°C). Lightly butter a 9-inch ceramic pie dish or 8-inch square baking pan.",
-        },
-        {
-          title: "Macerate the Apricots",
-          content:
-            "Toss the sliced apricots with granulated sugar, cornstarch, lemon juice, and vanilla extract in a large bowl until no dry pockets of starch remain. Scrape the fruit and juices evenly into the prepared dish.",
-        },
-        {
-          title: "Cut Together the Cardamom Streusel",
-          content:
-            "Whisk the rolled oats, flour, brown sugar, ground cardamom, and salt in a medium bowl. Work the cold butter cubes into the dry mixture with your fingertips until pea-sized clumps form.",
-        },
-        {
-          title: "Bake Until Bubbling and Crisp",
-          content:
-            "Scatter the oat topping evenly over the apricots without pressing it down. Bake for 32 to 38 minutes until ruby juices bubble thickly around the edges and the oat crumble turns deep golden brown. Rest for 15 minutes before serving.",
-        },
-      ],
+      instructions: `### 1. Prepare the Baking Dish
+
+Position a rack in the center of the oven and preheat to 375°F (190°C). Lightly butter a 9-inch ceramic pie dish or 8-inch square baking pan.
+
+### 2. Macerate the Apricots
+
+Toss the sliced apricots with granulated sugar, cornstarch, lemon juice, and vanilla extract in a large bowl until no dry pockets of starch remain. Scrape the fruit and juices evenly into the prepared dish.
+
+### 3. Cut Together the Cardamom Streusel
+
+Whisk the rolled oats, flour, brown sugar, ground cardamom, and salt in a medium bowl. Work the cold butter cubes into the dry mixture with your fingertips until pea-sized clumps form.
+
+### 4. Bake Until Bubbling and Crisp
+
+Scatter the oat topping evenly over the apricots without pressing it down. Bake for 32 to 38 minutes until ruby juices bubble thickly around the edges and the oat crumble turns deep golden brown. Rest for 15 minutes before serving.`,
       tags: ["Dessert", "American", "Baking", "Vegetarian"],
       prepTime: "15 mins",
       cookTime: "35 mins",
@@ -112,28 +105,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "8 small corn tortillas, warmed",
         "Neutral high-heat oil, for shallow frying",
       ],
-      instructions: [
-        {
-          title: "Whisk the Chipotle Crema and Slaw",
-          content:
-            "Stir together the crema, minced chipotle, adobo sauce, half the lime juice, and a pinch of salt in a small bowl. In a separate bowl, toss the shredded purple cabbage with the remaining lime juice, cilantro, and a pinch of salt.",
-        },
-        {
-          title: "Mix the Cold Sparkling Batter",
-          content:
-            "Whisk 3/4 cup flour, cornstarch, baking powder, and 1/2 teaspoon salt in a medium bowl. Pour in the ice-cold sparkling water and whisk just until a light, slightly lumpy batter forms.",
-        },
-        {
-          title: "Fry the Fish Until Golden",
-          content:
-            "Heat 1/2 inch of neutral oil in a heavy skillet to 365°F (185°C). Pat the fish strips dry, dust lightly with the reserved 2 tablespoons flour, dip into the cold batter, and fry in two batches for 3 to 4 minutes, turning once, until puffed and crisp. Drain on a wire rack.",
-        },
-        {
-          title: "Assemble the Warm Tacos",
-          content:
-            "Tuck crispy fish strips into warm corn tortillas, pile bright lime cabbage slaw on top, and finish with a generous drizzle of smoky chipotle crema.",
-        },
-      ],
+      instructions: `### 1. Whisk the Chipotle Crema and Slaw
+
+Stir together the crema, minced chipotle, adobo sauce, half the lime juice, and a pinch of salt in a small bowl. In a separate bowl, toss the shredded purple cabbage with the remaining lime juice, cilantro, and a pinch of salt.
+
+### 2. Mix the Cold Sparkling Batter
+
+Whisk 3/4 cup flour, cornstarch, baking powder, and 1/2 teaspoon salt in a medium bowl. Pour in the ice-cold sparkling water and whisk just until a light, slightly lumpy batter forms.
+
+### 3. Fry the Fish Until Golden
+
+Heat 1/2 inch of neutral oil in a heavy skillet to 365°F (185°C). Pat the fish strips dry, dust lightly with the reserved 2 tablespoons flour, dip into the cold batter, and fry in two batches for 3 to 4 minutes, turning once, until puffed and crisp. Drain on a wire rack.
+
+### 4. Assemble the Warm Tacos
+
+Tuck crispy fish strips into warm corn tortillas, pile bright lime cabbage slaw on top, and finish with a generous drizzle of smoky chipotle crema.`,
       tags: ["Mexican", "Seafood", "Quick & Easy"],
       prepTime: "20 mins",
       cookTime: "15 mins",
@@ -171,28 +157,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1 tsp fresh lemon juice",
         "Freshly cracked black pepper and flaky sea salt",
       ],
-      instructions: [
-        {
-          title: "Crisp the Gnocchi in a Skillet",
-          content:
-            "Heat the olive oil in a wide 12-inch nonstick or cast-iron skillet over medium-high heat. Add the gnocchi in an uncrowded single layer—no boiling needed—and cook undisturbed for 3 minutes until golden underneath, then toss for 2 to 3 minutes more until blistered and tender inside. Transfer to a bowl.",
-        },
-        {
-          title: "Infuse the Brown Butter with Sage",
-          content:
-            "Reduce the heat to medium and melt the butter in the same skillet. Swirl the pan as the butter foams; once golden specks begin to form, drop in the sage leaves and sliced garlic and sizzle for 45 seconds until the sage crisps and the butter smells nutty.",
-        },
-        {
-          title: "Glaze and Toss",
-          content:
-            "Return the crispy gnocchi to the pan along with 2 tablespoons of water and the lemon juice. Toss vigorously for 30 seconds so the brown butter emulsifies into a glossy coating.",
-        },
-        {
-          title: "Finish with Parmigiano and Hazelnuts",
-          content:
-            "Remove from the heat, fold in the grated Parmigiano-Reggiano and toasted hazelnuts, and season generously with cracked black pepper and flaky salt.",
-        },
-      ],
+      instructions: `### 1. Crisp the Gnocchi in a Skillet
+
+Heat the olive oil in a wide 12-inch nonstick or cast-iron skillet over medium-high heat. Add the gnocchi in an uncrowded single layer—no boiling needed—and cook undisturbed for 3 minutes until golden underneath, then toss for 2 to 3 minutes more until blistered and tender inside. Transfer to a bowl.
+
+### 2. Infuse the Brown Butter with Sage
+
+Reduce the heat to medium and melt the butter in the same skillet. Swirl the pan as the butter foams; once golden specks begin to form, drop in the sage leaves and sliced garlic and sizzle for 45 seconds until the sage crisps and the butter smells nutty.
+
+### 3. Glaze and Toss
+
+Return the crispy gnocchi to the pan along with 2 tablespoons of water and the lemon juice. Toss vigorously for 30 seconds so the brown butter emulsifies into a glossy coating.
+
+### 4. Finish with Parmigiano and Hazelnuts
+
+Remove from the heat, fold in the grated Parmigiano-Reggiano and toasted hazelnuts, and season generously with cracked black pepper and flaky salt.`,
       tags: ["Italian", "Vegetarian", "Quick & Easy", "Pasta"],
       prepTime: "5 mins",
       cookTime: "12 mins",
@@ -230,28 +209,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1/2 tsp smoked paprika",
         "1 tsp kosher salt and 1/2 tsp black pepper",
       ],
-      instructions: [
-        {
-          title: "Roast the Russet Potatoes",
-          content:
-            "Preheat the oven to 400°F (205°C). Prick the potatoes all over with a fork, rub the skins with 1 tablespoon olive oil and a pinch of salt, and bake directly on the middle rack for 55 to 60 minutes until easily pierced with a paring knife.",
-        },
-        {
-          title: "Char the Broccoli Florets",
-          content:
-            "Spread the finely chopped broccoli florets on a sheet pan, toss with the remaining tablespoon of olive oil and a pinch of salt, and roast on the upper rack during the final 15 minutes of potato baking until the edges are frizzled and browned.",
-        },
-        {
-          title: "Mash and Fold the Filling",
-          content:
-            "Slice the top third off each cooled-slightly potato and scoop the fluffy centers into a bowl, leaving a sturdy 1/4-inch shell. Mash the potato flesh with butter, sour cream, warm milk, smoked paprika, salt, and pepper, then fold in the charred broccoli, scallions, and 1 cup of cheddar.",
-        },
-        {
-          title: "Mound and Broil",
-          content:
-            "Spoon the cheddar-broccoli mash back into the crispy potato shells, pile the remaining 1/2 cup cheddar on top, and bake for 15 minutes until bubbling and golden at the peaks.",
-        },
-      ],
+      instructions: `### 1. Roast the Russet Potatoes
+
+Preheat the oven to 400°F (205°C). Prick the potatoes all over with a fork, rub the skins with 1 tablespoon olive oil and a pinch of salt, and bake directly on the middle rack for 55 to 60 minutes until easily pierced with a paring knife.
+
+### 2. Char the Broccoli Florets
+
+Spread the finely chopped broccoli florets on a sheet pan, toss with the remaining tablespoon of olive oil and a pinch of salt, and roast on the upper rack during the final 15 minutes of potato baking until the edges are frizzled and browned.
+
+### 3. Mash and Fold the Filling
+
+Slice the top third off each cooled-slightly potato and scoop the fluffy centers into a bowl, leaving a sturdy 1/4-inch shell. Mash the potato flesh with butter, sour cream, warm milk, smoked paprika, salt, and pepper, then fold in the charred broccoli, scallions, and 1 cup of cheddar.
+
+### 4. Mound and Broil
+
+Spoon the cheddar-broccoli mash back into the crispy potato shells, pile the remaining 1/2 cup cheddar on top, and bake for 15 minutes until bubbling and golden at the peaks.`,
       tags: ["American", "Vegetarian", "Comfort Food", "Gluten-Free"],
       prepTime: "20 mins",
       cookTime: "65 mins",
@@ -301,28 +273,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "4 baby bok choy, halved lengthwise",
         "2 scallions and 2 tbsp roasted peanuts, chopped",
       ],
-      instructions: [
-        {
-          title: "Whisk the Numbing Sesame Sauce",
-          content:
-            "Combine the sesame paste, chili crisp, black vinegar, 1 tablespoon soy sauce, grated garlic, Sichuan peppercorn powder, and 3 tablespoons warm water in a serving bowl until smooth and pourable.",
-        },
-        {
-          title: "Crisp the Savory Pork Topping",
-          content:
-            "Heat the oil in a wok or skillet over high heat. Add the ground pork, breaking it into tiny crumbles, and cook undisturbed for 3 minutes until deeply browned underneath. Stir in the ginger, Shaoxing wine, and remaining 1 tablespoon soy sauce, cooking 1 minute more until glazed and crispy.",
-        },
-        {
-          title: "Boil the Noodles and Bok Choy",
-          content:
-            "Cook the wheat noodles in a pot of salted boiling water until al dente, dropping the halved bok choy into the water for the final 90 seconds. Reserve 1/3 cup starchy noodle water before draining.",
-        },
-        {
-          title: "Toss and Crown the Bowls",
-          content:
-            "Loosen the sesame chili sauce with 2 to 3 tablespoons of hot noodle water, add the drained noodles, and toss vigorously to coat. Divide into bowls alongside the bok choy and pile the crispy pork, peanuts, scallions, and an extra spoonful of chili crisp on top.",
-        },
-      ],
+      instructions: `### 1. Whisk the Numbing Sesame Sauce
+
+Combine the sesame paste, chili crisp, black vinegar, 1 tablespoon soy sauce, grated garlic, Sichuan peppercorn powder, and 3 tablespoons warm water in a serving bowl until smooth and pourable.
+
+### 2. Crisp the Savory Pork Topping
+
+Heat the oil in a wok or skillet over high heat. Add the ground pork, breaking it into tiny crumbles, and cook undisturbed for 3 minutes until deeply browned underneath. Stir in the ginger, Shaoxing wine, and remaining 1 tablespoon soy sauce, cooking 1 minute more until glazed and crispy.
+
+### 3. Boil the Noodles and Bok Choy
+
+Cook the wheat noodles in a pot of salted boiling water until al dente, dropping the halved bok choy into the water for the final 90 seconds. Reserve 1/3 cup starchy noodle water before draining.
+
+### 4. Toss and Crown the Bowls
+
+Loosen the sesame chili sauce with 2 to 3 tablespoons of hot noodle water, add the drained noodles, and toss vigorously to coat. Divide into bowls alongside the bok choy and pile the crispy pork, peanuts, scallions, and an extra spoonful of chili crisp on top.`,
       tags: ["Asian", "Noodles", "Quick & Easy", "Spicy"],
       prepTime: "10 mins",
       cookTime: "12 mins",
@@ -360,28 +325,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "2 dried Kashmiri chilies or pinch red pepper flakes",
         "3 cups baby spinach and juice of 1 juicy lime",
       ],
-      instructions: [
-        {
-          title: "Sauté the Aromatics",
-          content:
-            "Warm 1 tablespoon coconut oil in a Dutch oven over medium heat. Cook the diced onion with a pinch of salt for 7 minutes until translucent and golden at the edges, then stir in the garlic, ginger, turmeric, and ground coriander for 1 minute until fragrant.",
-        },
-        {
-          title: "Simmer the Red Lentils",
-          content:
-            "Add the rinsed red lentils, vegetable broth, coconut milk, and 1 teaspoon salt. Bring to a boil, immediately lower the heat to a gentle simmer, and cook uncovered for 18 to 20 minutes, stirring occasionally, until the lentils collapse into a velvety stew.",
-        },
-        {
-          title: "Wilt the Greens and Brighten",
-          content:
-            "Fold the baby spinach into the hot dal until wilted, then stir in the fresh lime juice and adjust salt to taste.",
-        },
-        {
-          title: "Sizzle the Spiced Tadka",
-          content:
-            "Heat the remaining 1 1/2 tablespoons coconut oil in a small skillet over medium-high heat. Add the mustard seeds, cumin seeds, and dried chilies; as soon as the seeds pop and dance (about 30 seconds), pour the sizzling spiced oil directly over the pot of dal and serve with rice or naan.",
-        },
-      ],
+      instructions: `### 1. Sauté the Aromatics
+
+Warm 1 tablespoon coconut oil in a Dutch oven over medium heat. Cook the diced onion with a pinch of salt for 7 minutes until translucent and golden at the edges, then stir in the garlic, ginger, turmeric, and ground coriander for 1 minute until fragrant.
+
+### 2. Simmer the Red Lentils
+
+Add the rinsed red lentils, vegetable broth, coconut milk, and 1 teaspoon salt. Bring to a boil, immediately lower the heat to a gentle simmer, and cook uncovered for 18 to 20 minutes, stirring occasionally, until the lentils collapse into a velvety stew.
+
+### 3. Wilt the Greens and Brighten
+
+Fold the baby spinach into the hot dal until wilted, then stir in the fresh lime juice and adjust salt to taste.
+
+### 4. Sizzle the Spiced Tadka
+
+Heat the remaining 1 1/2 tablespoons coconut oil in a small skillet over medium-high heat. Add the mustard seeds, cumin seeds, and dried chilies; as soon as the seeds pop and dance (about 30 seconds), pour the sizzling spiced oil directly over the pot of dal and serve with rice or naan.`,
       tags: ["Indian", "Vegan", "Vegetarian", "Gluten-Free", "One-Pot"],
       prepTime: "10 mins",
       cookTime: "25 mins",
@@ -421,28 +379,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "3 cups steamed short-grain rice",
         "Toasted sesame seeds and sliced scallions, for garnish",
       ],
-      instructions: [
-        {
-          title: "Quick-Pickle the Cucumbers",
-          content:
-            "Toss the thinly sliced cucumbers in a bowl with 1 tablespoon rice vinegar, 1/2 teaspoon sugar, and 1/4 teaspoon salt. Set aside to crisp and lightly pickle while you cook the tofu.",
-        },
-        {
-          title: "Tear and Coat the Tofu",
-          content:
-            "Break the pressed tofu by hand into bite-sized craggy nuggets so the rough edges catch extra glaze. Toss gently in a large bowl with cornstarch and a pinch of salt until evenly dusted.",
-        },
-        {
-          title: "Sear Until Golden and Craggy",
-          content:
-            "Heat the neutral oil in a large nonstick skillet over medium-high heat. Add the tofu pieces in a single layer and sear for 7 to 9 minutes, turning occasionally, until crisp and golden on all sides.",
-        },
-        {
-          title: "Glaze and Build the Bowls",
-          content:
-            "Whisk together the gochujang, maple syrup, soy sauce, sesame oil, remaining 1 tablespoon rice vinegar, and 2 tablespoons water. Turn the heat to low, pour the sauce over the tofu, and toss for 60 seconds until glossy and sticky. Spoon over warm rice alongside the drained cucumbers, sesame seeds, and scallions.",
-        },
-      ],
+      instructions: `### 1. Quick-Pickle the Cucumbers
+
+Toss the thinly sliced cucumbers in a bowl with 1 tablespoon rice vinegar, 1/2 teaspoon sugar, and 1/4 teaspoon salt. Set aside to crisp and lightly pickle while you cook the tofu.
+
+### 2. Tear and Coat the Tofu
+
+Break the pressed tofu by hand into bite-sized craggy nuggets so the rough edges catch extra glaze. Toss gently in a large bowl with cornstarch and a pinch of salt until evenly dusted.
+
+### 3. Sear Until Golden and Craggy
+
+Heat the neutral oil in a large nonstick skillet over medium-high heat. Add the tofu pieces in a single layer and sear for 7 to 9 minutes, turning occasionally, until crisp and golden on all sides.
+
+### 4. Glaze and Build the Bowls
+
+Whisk together the gochujang, maple syrup, soy sauce, sesame oil, remaining 1 tablespoon rice vinegar, and 2 tablespoons water. Turn the heat to low, pour the sauce over the tofu, and toss for 60 seconds until glossy and sticky. Spoon over warm rice alongside the drained cucumbers, sesame seeds, and scallions.`,
       tags: ["Asian", "Vegan", "Vegetarian", "Quick & Easy"],
       prepTime: "15 mins",
       cookTime: "12 mins",
@@ -476,28 +427,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "24 crisp Italian ladyfingers (savoiardi)",
         "2 tbsp Dutch-process cocoa powder, for dusting",
       ],
-      instructions: [
-        {
-          title: "Whip the Mascarpone Cloud Cream",
-          content:
-            "Beat the cold heavy cream, powdered sugar, and vanilla bean paste in a chilled bowl to medium peaks. Gently fold the room-temperature mascarpone into the whipped cream with a flexible spatula until smooth, thick, and billowy.",
-        },
-        {
-          title: "Prepare the Espresso Dip",
-          content:
-            "Stir the cooled espresso and dark rum together in a shallow pie plate.",
-        },
-        {
-          title: "Layer Cookies, Cream, and Bananas",
-          content:
-            "Dip half of the ladyfingers into the espresso for just 1 second per side and arrange snugly across an 8-inch square dish. Spread half of the mascarpone cream over the cookies, top with an even layer of sliced bananas, and repeat with the remaining dipped ladyfingers, bananas, and cream.",
-        },
-        {
-          title: "Chill and Dust with Cocoa",
-          content:
-            "Cover tightly and refrigerate for at least 6 hours or overnight until the cookies soften into cake-like layers. Sift Dutch-process cocoa generously over the top right before serving.",
-        },
-      ],
+      instructions: `### 1. Whip the Mascarpone Cloud Cream
+
+Beat the cold heavy cream, powdered sugar, and vanilla bean paste in a chilled bowl to medium peaks. Gently fold the room-temperature mascarpone into the whipped cream with a flexible spatula until smooth, thick, and billowy.
+
+### 2. Prepare the Espresso Dip
+
+Stir the cooled espresso and dark rum together in a shallow pie plate.
+
+### 3. Layer Cookies, Cream, and Bananas
+
+Dip half of the ladyfingers into the espresso for just 1 second per side and arrange snugly across an 8-inch square dish. Spread half of the mascarpone cream over the cookies, top with an even layer of sliced bananas, and repeat with the remaining dipped ladyfingers, bananas, and cream.
+
+### 4. Chill and Dust with Cocoa
+
+Cover tightly and refrigerate for at least 6 hours or overnight until the cookies soften into cake-like layers. Sift Dutch-process cocoa generously over the top right before serving.`,
       tags: ["Italian", "Dessert", "No-Bake", "Vegetarian"],
       prepTime: "25 mins",
       cookTime: "5 mins",
@@ -534,28 +478,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "2 tbsp fresh flat-leaf parsley, chopped",
         "1 1/2 tsp kosher salt and 1 tsp cracked black pepper",
       ],
-      instructions: [
-        {
-          title: "Crisp the Baby Potatoes",
-          content:
-            "Place the halved potatoes in a microwave-safe bowl with 2 tablespoons water, cover, and microwave for 4 minutes to jump-start cooking, then pat dry. Heat 1 tablespoon oil in a 12-inch cast-iron skillet over medium-high heat and sear the potatoes cut-side down for 6 to 8 minutes until deeply golden and crisp. Transfer to a plate.",
-        },
-        {
-          title: "Sear the Seasoned Steak Cubes",
-          content:
-            "Pat the steak cubes bone-dry with paper towels and season generously with kosher salt and black pepper. Add the remaining 1 tablespoon oil to the ripping-hot skillet, arrange the steak in a single uncrowded layer, and sear undisturbed for 2 minutes until crusted underneath before tossing for 1 minute more.",
-        },
-        {
-          title: "Baste with Garlic Herb Butter",
-          content:
-            "Lower the heat to medium-low and drop in the butter, minced garlic, rosemary, and thyme. As the butter foams, return the crispy potatoes to the pan and toss for 45 seconds until coated in fragrant garlic butter.",
-        },
-        {
-          title: "Garnish and Serve Immediately",
-          content:
-            "Remove from the heat right away so the steak stays medium-rare, shower with fresh chopped parsley, and serve straight from the skillet.",
-        },
-      ],
+      instructions: `### 1. Crisp the Baby Potatoes
+
+Place the halved potatoes in a microwave-safe bowl with 2 tablespoons water, cover, and microwave for 4 minutes to jump-start cooking, then pat dry. Heat 1 tablespoon oil in a 12-inch cast-iron skillet over medium-high heat and sear the potatoes cut-side down for 6 to 8 minutes until deeply golden and crisp. Transfer to a plate.
+
+### 2. Sear the Seasoned Steak Cubes
+
+Pat the steak cubes bone-dry with paper towels and season generously with kosher salt and black pepper. Add the remaining 1 tablespoon oil to the ripping-hot skillet, arrange the steak in a single uncrowded layer, and sear undisturbed for 2 minutes until crusted underneath before tossing for 1 minute more.
+
+### 3. Baste with Garlic Herb Butter
+
+Lower the heat to medium-low and drop in the butter, minced garlic, rosemary, and thyme. As the butter foams, return the crispy potatoes to the pan and toss for 45 seconds until coated in fragrant garlic butter.
+
+### 4. Garnish and Serve Immediately
+
+Remove from the heat right away so the steak stays medium-rare, shower with fresh chopped parsley, and serve straight from the skillet.`,
       tags: ["American", "Gluten-Free", "Quick & Easy"],
       prepTime: "15 mins",
       cookTime: "18 mins",
@@ -591,28 +528,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1/2 cup fresh dill and parsley, chopped",
         "Juice of 1 lemon",
       ],
-      instructions: [
-        {
-          title: "Sweat the Vegetables and Spices",
-          content:
-            "Warm the olive oil in a heavy soup pot over medium heat. Sauté the onion, carrots, and celery with 1 teaspoon kosher salt for 8 minutes until softened, then stir in the sliced garlic, grated ginger, turmeric, and cumin for 1 minute until golden and aromatic.",
-        },
-        {
-          title: "Poach the Chicken Thighs",
-          content:
-            "Nestle the whole chicken thighs into the pot and pour in the chicken stock. Bring to a gentle boil, reduce the heat to low, cover partially, and simmer for 15 minutes.",
-        },
-        {
-          title: "Cook the Jasmine Rice",
-          content:
-            "Transfer the poached chicken to a cutting board to shred with two forks. Stir the rinsed jasmine rice into the simmering golden broth and cook for 12 minutes until tender.",
-        },
-        {
-          title: "Return Chicken and Finish Brightly",
-          content:
-            "Slide the shredded chicken back into the pot along with the fresh lemon juice, dill, and parsley. Taste for salt and ladle into warm bowls.",
-        },
-      ],
+      instructions: `### 1. Sweat the Vegetables and Spices
+
+Warm the olive oil in a heavy soup pot over medium heat. Sauté the onion, carrots, and celery with 1 teaspoon kosher salt for 8 minutes until softened, then stir in the sliced garlic, grated ginger, turmeric, and cumin for 1 minute until golden and aromatic.
+
+### 2. Poach the Chicken Thighs
+
+Nestle the whole chicken thighs into the pot and pour in the chicken stock. Bring to a gentle boil, reduce the heat to low, cover partially, and simmer for 15 minutes.
+
+### 3. Cook the Jasmine Rice
+
+Transfer the poached chicken to a cutting board to shred with two forks. Stir the rinsed jasmine rice into the simmering golden broth and cook for 12 minutes until tender.
+
+### 4. Return Chicken and Finish Brightly
+
+Slide the shredded chicken back into the pot along with the fresh lemon juice, dill, and parsley. Taste for salt and ladle into warm bowls.`,
       tags: ["Mediterranean", "Gluten-Free", "Comfort Food", "One-Pot"],
       prepTime: "15 mins",
       cookTime: "30 mins",
@@ -653,28 +583,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1/3 cup fresh mint and cilantro leaves, torn",
         "1 lemon, half juiced and half cut into wedges",
       ],
-      instructions: [
-        {
-          title: "Roast the Chickpeas and Tomatoes First",
-          content:
-            "Preheat the oven to 425°F (220°C). On a rimmed sheet pan, toss the dried chickpeas and cherry tomatoes with olive oil, ground cumin, 1/2 teaspoon salt, and black pepper. Roast for 15 minutes until the chickpeas start crisping and the tomatoes blister.",
-        },
-        {
-          title: "Brush the Salmon with Honey Harissa",
-          content:
-            "Stir together the harissa paste, honey, and 1 teaspoon lemon juice in a small bowl. Season the salmon fillets lightly with salt.",
-        },
-        {
-          title: "Roast the Salmon Alongside",
-          content:
-            "Push the chickpeas and tomatoes to the edges of the hot sheet pan, place the salmon fillets skin-side down in the center, and brush generously with the honey-harissa glaze. Return to the oven for 10 to 12 minutes until the salmon flakes easily and caramelizes at the edges.",
-        },
-        {
-          title: "Swirl Yogurt and Plate",
-          content:
-            "Stir the Greek yogurt with grated garlic, remaining lemon juice, and a pinch of salt. Swoosh the cool yogurt across warm plates, top with salmon, blistered tomatoes, and crunchy chickpeas, and scatter with torn mint and cilantro.",
-        },
-      ],
+      instructions: `### 1. Roast the Chickpeas and Tomatoes First
+
+Preheat the oven to 425°F (220°C). On a rimmed sheet pan, toss the dried chickpeas and cherry tomatoes with olive oil, ground cumin, 1/2 teaspoon salt, and black pepper. Roast for 15 minutes until the chickpeas start crisping and the tomatoes blister.
+
+### 2. Brush the Salmon with Honey Harissa
+
+Stir together the harissa paste, honey, and 1 teaspoon lemon juice in a small bowl. Season the salmon fillets lightly with salt.
+
+### 3. Roast the Salmon Alongside
+
+Push the chickpeas and tomatoes to the edges of the hot sheet pan, place the salmon fillets skin-side down in the center, and brush generously with the honey-harissa glaze. Return to the oven for 10 to 12 minutes until the salmon flakes easily and caramelizes at the edges.
+
+### 4. Swirl Yogurt and Plate
+
+Stir the Greek yogurt with grated garlic, remaining lemon juice, and a pinch of salt. Swoosh the cool yogurt across warm plates, top with salmon, blistered tomatoes, and crunchy chickpeas, and scatter with torn mint and cilantro.`,
       tags: ["Mediterranean", "Seafood", "Gluten-Free", "Quick & Easy"],
       prepTime: "10 mins",
       cookTime: "27 mins",
@@ -710,28 +633,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "2 tbsp melted unsalted butter, plus more for the griddle",
         "Warm pure maple syrup, to serve",
       ],
-      instructions: [
-        {
-          title: "Infuse the Lemon Sugar and Wet Base",
-          content:
-            "Rub the lemon zest into the granulated sugar in a large bowl with your fingertips until fragrant and pale yellow. Whisk in the ricotta, buttermilk, eggs, lemon juice, and melted butter until smooth.",
-        },
-        {
-          title: "Fold Dry Ingredients Gently",
-          content:
-            "Sift the flour, baking powder, baking soda, and salt directly over the ricotta mixture. Fold gently with a spatula just until combined—leaving small lumps ensures tender pancakes.",
-        },
-        {
-          title: "Dot with Blueberries on the Griddle",
-          content:
-            "Heat a nonstick skillet or griddle over medium-low heat and brush lightly with butter. Ladle 1/4-cup portions of batter onto the pan and immediately press a scattering of fresh blueberries into the tops so they don't burn against the pan first.",
-        },
-        {
-          title: "Flip Low and Slow",
-          content:
-            "Cook for 3 minutes until bubbles set around the edges and the bottoms turn golden, then flip carefully and cook 2 minutes more until puffed and cooked through. Serve warm with maple syrup.",
-        },
-      ],
+      instructions: `### 1. Infuse the Lemon Sugar and Wet Base
+
+Rub the lemon zest into the granulated sugar in a large bowl with your fingertips until fragrant and pale yellow. Whisk in the ricotta, buttermilk, eggs, lemon juice, and melted butter until smooth.
+
+### 2. Fold Dry Ingredients Gently
+
+Sift the flour, baking powder, baking soda, and salt directly over the ricotta mixture. Fold gently with a spatula just until combined—leaving small lumps ensures tender pancakes.
+
+### 3. Dot with Blueberries on the Griddle
+
+Heat a nonstick skillet or griddle over medium-low heat and brush lightly with butter. Ladle 1/4-cup portions of batter onto the pan and immediately press a scattering of fresh blueberries into the tops so they don't burn against the pan first.
+
+### 4. Flip Low and Slow
+
+Cook for 3 minutes until bubbles set around the edges and the bottoms turn golden, then flip carefully and cook 2 minutes more until puffed and cooked through. Serve warm with maple syrup.`,
       tags: ["American", "Breakfast", "Vegetarian"],
       prepTime: "12 mins",
       cookTime: "15 mins",
@@ -769,28 +685,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "2 scallions, thinly sliced on a bias",
         "1 tbsp toasted white and black sesame seeds",
       ],
-      instructions: [
-        {
-          title: "Whisk the Savory Miso Glaze",
-          content:
-            "Preheat the broiler with a rack 6 inches below the element. Whisk together the white miso, maple syrup, mirin, rice vinegar, sesame oil, and 1 tablespoon warm water until glossy.",
-        },
-        {
-          title: "Sear and Broil the Scored Eggplant",
-          content:
-            "Brush the cut sides of the eggplants with oil and sear cut-side down in an ovenproof skillet or on a preheated sheet pan at 425°F for 12 minutes until custardy-soft. Flip cut-side up, spoon two-thirds of the miso glaze into the scored crevices, and broil for 3 to 4 minutes until bubbling and caramelized.",
-        },
-        {
-          title: "Boil and Rinse the Soba",
-          content:
-            "Cook the soba noodles in unsalted boiling water for 4 to 5 minutes, adding the edamame for the final minute. Drain and rinse thoroughly under cool running water to wash away excess starch so the noodles stay springy.",
-        },
-        {
-          title: "Toss and Plate",
-          content:
-            "Toss the soba and edamame with the reserved third of miso dressing, divide into bowls, and lay the caramelized eggplant halves on top with scallions and sesame seeds.",
-        },
-      ],
+      instructions: `### 1. Whisk the Savory Miso Glaze
+
+Preheat the broiler with a rack 6 inches below the element. Whisk together the white miso, maple syrup, mirin, rice vinegar, sesame oil, and 1 tablespoon warm water until glossy.
+
+### 2. Sear and Broil the Scored Eggplant
+
+Brush the cut sides of the eggplants with oil and sear cut-side down in an ovenproof skillet or on a preheated sheet pan at 425°F for 12 minutes until custardy-soft. Flip cut-side up, spoon two-thirds of the miso glaze into the scored crevices, and broil for 3 to 4 minutes until bubbling and caramelized.
+
+### 3. Boil and Rinse the Soba
+
+Cook the soba noodles in unsalted boiling water for 4 to 5 minutes, adding the edamame for the final minute. Drain and rinse thoroughly under cool running water to wash away excess starch so the noodles stay springy.
+
+### 4. Toss and Plate
+
+Toss the soba and edamame with the reserved third of miso dressing, divide into bowls, and lay the caramelized eggplant halves on top with scallions and sesame seeds.`,
       tags: ["Asian", "Vegan", "Vegetarian", "Noodles"],
       prepTime: "15 mins",
       cookTime: "20 mins",
@@ -824,28 +733,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1/3 cup crumbled queso fresco",
         "1 ripe avocado, sliced, and fresh cilantro leaves",
       ],
-      instructions: [
-        {
-          title: "Roast the Spiced Sweet Potatoes",
-          content:
-            "Preheat the oven to 400°F (205°C). Toss the cubed sweet potatoes on a baking sheet with olive oil, cumin, chili powder, and 1/2 teaspoon salt, then roast for 22 minutes until tender and caramelized at the corners. Toss in a bowl with the black beans and 1/2 cup shredded Oaxaca cheese.",
-        },
-        {
-          title: "Sauce the Dish and Soften Tortillas",
-          content:
-            "Spread 1/2 cup enchilada sauce across the bottom of a 9x13-inch baking dish. Warm the corn tortillas wrapped in a damp towel for 45 seconds so they bend pliably without splitting.",
-        },
-        {
-          title: "Roll and Smother",
-          content:
-            "Spoon the sweet potato and black bean filling down the center of each tortilla, roll snugly, and line seam-side down in the dish. Pour the remaining enchilada sauce evenly over the top and scatter with the remaining Oaxaca cheese.",
-        },
-        {
-          title: "Bake and Garnish Fresh",
-          content:
-            "Bake uncovered at 400°F for 18 to 20 minutes until the cheese melts and browns in spots. Top with crumbled queso fresco, sliced avocado, and fresh cilantro.",
-        },
-      ],
+      instructions: `### 1. Roast the Spiced Sweet Potatoes
+
+Preheat the oven to 400°F (205°C). Toss the cubed sweet potatoes on a baking sheet with olive oil, cumin, chili powder, and 1/2 teaspoon salt, then roast for 22 minutes until tender and caramelized at the corners. Toss in a bowl with the black beans and 1/2 cup shredded Oaxaca cheese.
+
+### 2. Sauce the Dish and Soften Tortillas
+
+Spread 1/2 cup enchilada sauce across the bottom of a 9x13-inch baking dish. Warm the corn tortillas wrapped in a damp towel for 45 seconds so they bend pliably without splitting.
+
+### 3. Roll and Smother
+
+Spoon the sweet potato and black bean filling down the center of each tortilla, roll snugly, and line seam-side down in the dish. Pour the remaining enchilada sauce evenly over the top and scatter with the remaining Oaxaca cheese.
+
+### 4. Bake and Garnish Fresh
+
+Bake uncovered at 400°F for 18 to 20 minutes until the cheese melts and browns in spots. Top with crumbled queso fresco, sliced avocado, and fresh cilantro.`,
       tags: ["Mexican", "Vegetarian", "Gluten-Free", "Comfort Food"],
       prepTime: "20 mins",
       cookTime: "40 mins",
@@ -880,28 +782,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1/2 cup freshly grated Parmesan cheese",
         "Handful of fresh basil leaves, torn",
       ],
-      instructions: [
-        {
-          title: "Toast Aromatics and Dry Orzo",
-          content:
-            "Heat 2 tablespoons of aromatic oil from the sun-dried tomato jar in a deep skillet over medium heat. Cook the chopped shallot for 3 minutes until soft, then add the garlic, sliced sun-dried tomatoes, red pepper flakes, and dry orzo, stirring for 2 minutes until the pasta smells lightly toasted.",
-        },
-        {
-          title: "Simmer Risotto-Style in One Pan",
-          content:
-            "Pour in the broth and bring to a lively simmer. Reduce the heat to medium-low and cook uncovered for 9 to 11 minutes, stirring every couple of minutes so the orzo doesn't catch, until tender and suspended in a starchy sauce.",
-        },
-        {
-          title: "Fold in Cream, Spinach, and Parmesan",
-          content:
-            "Reduce the heat to low and stir in the heavy cream, Parmesan, and baby spinach for 1 to 2 minutes until the greens wilt and the sauce turns velvety.",
-        },
-        {
-          title: "Shower with Fresh Basil",
-          content:
-            "Taste for salt and black pepper, scatter torn basil leaves across the skillet, and serve warm.",
-        },
-      ],
+      instructions: `### 1. Toast Aromatics and Dry Orzo
+
+Heat 2 tablespoons of aromatic oil from the sun-dried tomato jar in a deep skillet over medium heat. Cook the chopped shallot for 3 minutes until soft, then add the garlic, sliced sun-dried tomatoes, red pepper flakes, and dry orzo, stirring for 2 minutes until the pasta smells lightly toasted.
+
+### 2. Simmer Risotto-Style in One Pan
+
+Pour in the broth and bring to a lively simmer. Reduce the heat to medium-low and cook uncovered for 9 to 11 minutes, stirring every couple of minutes so the orzo doesn't catch, until tender and suspended in a starchy sauce.
+
+### 3. Fold in Cream, Spinach, and Parmesan
+
+Reduce the heat to low and stir in the heavy cream, Parmesan, and baby spinach for 1 to 2 minutes until the greens wilt and the sauce turns velvety.
+
+### 4. Shower with Fresh Basil
+
+Taste for salt and black pepper, scatter torn basil leaves across the skillet, and serve warm.`,
       tags: ["Italian", "Vegetarian", "Pasta", "One-Pot"],
       prepTime: "10 mins",
       cookTime: "15 mins",
@@ -932,28 +827,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1 tsp kosher salt",
         "Warm corn tortillas and crumbled cotija, to serve",
       ],
-      instructions: [
-        {
-          title: "Brown the Diced Potatoes",
-          content:
-            "Heat the oil in a large heavy skillet over medium heat. Add the diced Yukon Gold potatoes in an even layer and cook for 10 to 12 minutes, flipping occasionally, until golden crusts form on the outside.",
-        },
-        {
-          title: "Sauté Onion and Fresh Chilies",
-          content:
-            "Stir in the diced white onion and jalapeños and cook for 4 minutes until softened, then add the garlic and rub the dried Mexican oregano between your palms into the pan.",
-        },
-        {
-          title: "Braise in Fresh Roma Tomatoes",
-          content:
-            "Add the chopped Roma tomatoes and kosher salt, scraping up any browned potato bits. Cover the skillet, lower the heat to medium-low, and simmer for 8 to 10 minutes until the tomatoes collapse into a rustic red sauce and the potatoes are fork-tender.",
-        },
-        {
-          title: "Fold in Cilantro and Serve",
-          content:
-            "Uncover, fold in the fresh cilantro, and spoon into warm corn tortillas with a pinch of cotija.",
-        },
-      ],
+      instructions: `### 1. Brown the Diced Potatoes
+
+Heat the oil in a large heavy skillet over medium heat. Add the diced Yukon Gold potatoes in an even layer and cook for 10 to 12 minutes, flipping occasionally, until golden crusts form on the outside.
+
+### 2. Sauté Onion and Fresh Chilies
+
+Stir in the diced white onion and jalapeños and cook for 4 minutes until softened, then add the garlic and rub the dried Mexican oregano between your palms into the pan.
+
+### 3. Braise in Fresh Roma Tomatoes
+
+Add the chopped Roma tomatoes and kosher salt, scraping up any browned potato bits. Cover the skillet, lower the heat to medium-low, and simmer for 8 to 10 minutes until the tomatoes collapse into a rustic red sauce and the potatoes are fork-tender.
+
+### 4. Fold in Cilantro and Serve
+
+Uncover, fold in the fresh cilantro, and spoon into warm corn tortillas with a pinch of cotija.`,
       tags: ["Mexican", "Vegetarian", "Gluten-Free", "Breakfast"],
       prepTime: "15 mins",
       cookTime: "22 mins",
@@ -979,28 +867,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "2 pocketless pita breads and 1 tbsp za'atar",
         "Fresh parsley and cilantro leaves",
       ],
-      instructions: [
-        {
-          title: "Simmer the Spiced Pepper-Tomato Sauce",
-          content:
-            "Warm 2 tablespoons olive oil in a wide lidded skillet over medium heat. Cook the sliced onion and red bell pepper with 3/4 teaspoon salt for 10 minutes until sweet and jammy. Stir in the garlic, cumin, paprika, and cayenne for 45 seconds, then pour in the crushed tomatoes and simmer gently for 10 minutes until thickened.",
-        },
-        {
-          title: "Toast the Za'atar Pita Wedges",
-          content:
-            "Brush the pita breads with the remaining 1 tablespoon olive oil, sprinkle with za'atar, and toast in a 375°F oven or toaster oven for 5 minutes until crisp at the edges, then cut into wedges.",
-        },
-        {
-          title: "Poach the Eggs in Sauce Wells",
-          content:
-            "Make six shallow wells in the bubbling tomato sauce with the back of a spoon and crack an egg into each. Scatter the crumbled feta around the eggs, cover the skillet, and cook on low for 5 to 7 minutes until the whites are opaque while the yolks remain runny.",
-        },
-        {
-          title: "Scatter Herbs and Scoop",
-          content:
-            "Top with fresh parsley and cilantro leaves and bring the skillet straight to the table with warm za'atar pita for dipping.",
-        },
-      ],
+      instructions: `### 1. Simmer the Spiced Pepper-Tomato Sauce
+
+Warm 2 tablespoons olive oil in a wide lidded skillet over medium heat. Cook the sliced onion and red bell pepper with 3/4 teaspoon salt for 10 minutes until sweet and jammy. Stir in the garlic, cumin, paprika, and cayenne for 45 seconds, then pour in the crushed tomatoes and simmer gently for 10 minutes until thickened.
+
+### 2. Toast the Za'atar Pita Wedges
+
+Brush the pita breads with the remaining 1 tablespoon olive oil, sprinkle with za'atar, and toast in a 375°F oven or toaster oven for 5 minutes until crisp at the edges, then cut into wedges.
+
+### 3. Poach the Eggs in Sauce Wells
+
+Make six shallow wells in the bubbling tomato sauce with the back of a spoon and crack an egg into each. Scatter the crumbled feta around the eggs, cover the skillet, and cook on low for 5 to 7 minutes until the whites are opaque while the yolks remain runny.
+
+### 4. Scatter Herbs and Scoop
+
+Top with fresh parsley and cilantro leaves and bring the skillet straight to the table with warm za'atar pita for dipping.`,
       tags: ["Mediterranean", "Vegetarian", "Breakfast", "One-Pot"],
       prepTime: "12 mins",
       cookTime: "25 mins",
@@ -1038,28 +919,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "8 crispy baked or fried corn tostada shells",
         "Refried black beans, shredded romaine, crema, and pickled red onions",
       ],
-      instructions: [
-        {
-          title: "Poach and Shred the Chicken",
-          content:
-            "Simmer the chicken with 1 teaspoon salt in water to cover for 14 minutes until cooked through. Reserve 3/4 cup poaching broth and shred the warm chicken finely.",
-        },
-        {
-          title: "Blend the Smoky Chipotle Tomato Base",
-          content:
-            "Purée the fire-roasted tomatoes, chipotles, adobo sauce, half the white onion, garlic, oregano, and reserved broth in a blender until completely smooth.",
-        },
-        {
-          title: "Braise Onions and Shredded Chicken",
-          content:
-            "Sauté the thinly sliced remaining half onion in oil in a wide skillet for 5 minutes until translucent. Pour in the blended chipotle tomato sauce, simmer 6 minutes until darkened and thick, then fold in the shredded chicken to soak up the sauce.",
-        },
-        {
-          title: "Stack the Crunchy Tostadas",
-          content:
-            "Swipe warm refried beans onto each tostada shell, pile smoky chicken tinga on top, and finish with crisp romaine, crema, and pickled red onions.",
-        },
-      ],
+      instructions: `### 1. Poach and Shred the Chicken
+
+Simmer the chicken with 1 teaspoon salt in water to cover for 14 minutes until cooked through. Reserve 3/4 cup poaching broth and shred the warm chicken finely.
+
+### 2. Blend the Smoky Chipotle Tomato Base
+
+Purée the fire-roasted tomatoes, chipotles, adobo sauce, half the white onion, garlic, oregano, and reserved broth in a blender until completely smooth.
+
+### 3. Braise Onions and Shredded Chicken
+
+Sauté the thinly sliced remaining half onion in oil in a wide skillet for 5 minutes until translucent. Pour in the blended chipotle tomato sauce, simmer 6 minutes until darkened and thick, then fold in the shredded chicken to soak up the sauce.
+
+### 4. Stack the Crunchy Tostadas
+
+Swipe warm refried beans onto each tostada shell, pile smoky chicken tinga on top, and finish with crisp romaine, crema, and pickled red onions.`,
       tags: ["Mexican", "Gluten-Free", "Spicy"],
       prepTime: "15 mins",
       cookTime: "25 mins",
@@ -1084,28 +958,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1 1/2 cups packed fresh holy basil or Thai basil leaves",
         "Steamed jasmine rice, to serve",
       ],
-      instructions: [
-        {
-          title: "Fry Lace-Edged Crispy Eggs",
-          content:
-            "Heat 2 tablespoons oil in a wok over high heat until shimmering. Crack in the eggs one or two at a time and baste the whites with hot oil for 60 to 90 seconds until the edges puff golden and lacy while the yolks stay jammy. Drain on a plate.",
-        },
-        {
-          title: "Stir-Fry Garlic and Bird's Eye Chilies",
-          content:
-            "Pour off all but 1 tablespoon oil from the hot wok, toss in the pounded garlic and Thai chilies, and stir-fry for 20 seconds until fiercely aromatic.",
-        },
-        {
-          title: "Sear the Ground Chicken",
-          content:
-            "Add the coarsely ground chicken, spreading it up the sides of the wok to sear for 3 to 4 minutes before breaking up into savory bite-sized clumps.",
-        },
-        {
-          title: "Toss Sauce and Wilt Fresh Basil",
-          content:
-            "Splash in the oyster sauce, fish sauce, dark soy sauce, sugar, and 2 tablespoons water, tossing on high heat for 45 seconds. Kill the heat, fold in the fresh basil leaves until just wilted, and serve immediately beside jasmine rice and a crispy fried egg.",
-        },
-      ],
+      instructions: `### 1. Fry Lace-Edged Crispy Eggs
+
+Heat 2 tablespoons oil in a wok over high heat until shimmering. Crack in the eggs one or two at a time and baste the whites with hot oil for 60 to 90 seconds until the edges puff golden and lacy while the yolks stay jammy. Drain on a plate.
+
+### 2. Stir-Fry Garlic and Bird's Eye Chilies
+
+Pour off all but 1 tablespoon oil from the hot wok, toss in the pounded garlic and Thai chilies, and stir-fry for 20 seconds until fiercely aromatic.
+
+### 3. Sear the Ground Chicken
+
+Add the coarsely ground chicken, spreading it up the sides of the wok to sear for 3 to 4 minutes before breaking up into savory bite-sized clumps.
+
+### 4. Toss Sauce and Wilt Fresh Basil
+
+Splash in the oyster sauce, fish sauce, dark soy sauce, sugar, and 2 tablespoons water, tossing on high heat for 45 seconds. Kill the heat, fold in the fresh basil leaves until just wilted, and serve immediately beside jasmine rice and a crispy fried egg.`,
       tags: ["Asian", "Spicy", "Quick & Easy"],
       prepTime: "10 mins",
       cookTime: "10 mins",
@@ -1139,28 +1006,21 @@ export const SEED_RECIPES: SeedRecipeEntry[] = [
         "1/2 cup toasted pecans and 1/3 cup golden raisins",
         "1 cup aged cotija or mild cheddar cheese, cubed or crumbled",
       ],
-      instructions: [
-        {
-          title: "Toast the Bolillo Cubes Crisp",
-          content:
-            "Preheat the oven to 350°F (175°C). Toss the cubed bolillo bread on a baking sheet with melted butter and bake for 12 to 15 minutes until dry and deeply golden so it holds its structure once soaked.",
-        },
-        {
-          title: "Infuse the Spiced Piloncillo Syrup",
-          content:
-            "Simmer the piloncillo, water, canela sticks, cloves, and orange peel in a saucepan over medium heat for 10 minutes until dissolved and fragrant, then strain out the whole spices.",
-        },
-        {
-          title: "Layer Bread, Fruit, Nuts, and Cheese",
-          content:
-            "Butter an 8-inch square baking dish and layer half of the toasted bread, sliced bananas, pecans, raisins, and savory cheese, then repeat with a second layer.",
-        },
-        {
-          title: "Soak and Bake Until Golden",
-          content:
-            "Ladle the warm spiced syrup evenly over every corner of the bread, cover loosely with foil for 15 minutes, then uncover and bake 10 minutes more until bubbling and toasted on top.",
-        },
-      ],
+      instructions: `### 1. Toast the Bolillo Cubes Crisp
+
+Preheat the oven to 350°F (175°C). Toss the cubed bolillo bread on a baking sheet with melted butter and bake for 12 to 15 minutes until dry and deeply golden so it holds its structure once soaked.
+
+### 2. Infuse the Spiced Piloncillo Syrup
+
+Simmer the piloncillo, water, canela sticks, cloves, and orange peel in a saucepan over medium heat for 10 minutes until dissolved and fragrant, then strain out the whole spices.
+
+### 3. Layer Bread, Fruit, Nuts, and Cheese
+
+Butter an 8-inch square baking dish and layer half of the toasted bread, sliced bananas, pecans, raisins, and savory cheese, then repeat with a second layer.
+
+### 4. Soak and Bake Until Golden
+
+Ladle the warm spiced syrup evenly over every corner of the bread, cover loosely with foil for 15 minutes, then uncover and bake 10 minutes more until bubbling and toasted on top.`,
       tags: ["Mexican", "Dessert", "Comfort Food", "Vegetarian"],
       prepTime: "15 mins",
       cookTime: "40 mins",
@@ -1186,6 +1046,7 @@ export async function seedSampleRecipes(userId: string): Promise<number> {
     const daysAgo = ((idx * 7 + 3) % SEED_RECIPES.length) + 3;
     recipeBatch.set(doc(db, "recipes", recipeId), {
       ...entry.recipe,
+      searchText: buildSearchText(entry.recipe),
       authorId: userId,
       createdAt: Timestamp.fromMillis(nowMs - daysAgo * dayMs),
     });
@@ -1216,7 +1077,7 @@ export async function seedSampleRecipes(userId: string): Promise<number> {
       engagementOps.push((batch) => {
         batch.set(doc(db, "likes", likeId), {
           recipeId,
-          userId,
+          userId: "seed",
         });
       });
     }

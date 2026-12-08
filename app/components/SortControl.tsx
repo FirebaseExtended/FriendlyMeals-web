@@ -1,11 +1,26 @@
 import type { FC } from "react";
-import { useSearchParams } from "react-router";
+import { href, useNavigation, useSearchParams } from "react-router";
 import { Select } from "@/components/ui/select";
-import { parseSortParam, SORT_OPTIONS } from "@/lib/recipes-catalog";
+import { parseSortParam } from "@/lib/recipes-catalog";
 
 export const SortControl: FC = () => {
   const [searchParams] = useSearchParams();
-  const defaultSort = parseSortParam(searchParams.get("sort"));
+  const navigation = useNavigation();
+  const recipesPath = href("/recipes");
+
+  const activeParams =
+    navigation.location?.pathname === recipesPath
+      ? (navigation.formData ?? new URLSearchParams(navigation.location.search))
+      : searchParams;
+
+  const rawQuery = activeParams.get("q");
+  const hasQuery = Boolean(typeof rawQuery === "string" && rawQuery.trim());
+  const rawSort = activeParams.get("sort");
+  const parsedSort = parseSortParam(
+    typeof rawSort === "string" ? rawSort : null
+  );
+  const selectValue =
+    parsedSort && (hasQuery || parsedSort !== "newest") ? parsedSort : "";
 
   return (
     <div className="flex items-center gap-2">
@@ -18,14 +33,21 @@ export const SortControl: FC = () => {
       <Select
         id="recipe-sort"
         name="sort"
-        defaultValue={defaultSort}
+        value={selectValue}
+        onChange={() => {}}
         className="h-8 w-auto rounded-md bg-card pl-2.5 pr-7 text-xs font-medium text-foreground md:text-xs"
       >
-        {SORT_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
+        {hasQuery ? (
+          <>
+            <option value="">Relevance</option>
+            <option value="newest">Newest</option>
+          </>
+        ) : (
+          <option value="">Newest</option>
+        )}
+        <option value="title">Alphabetical</option>
+        <option value="rating">Rating</option>
+        <option value="likes">Likes</option>
       </Select>
     </div>
   );

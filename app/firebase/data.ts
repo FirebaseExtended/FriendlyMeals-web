@@ -11,17 +11,14 @@ import {
 import {
   and,
   average,
-  concat,
   countAll,
   documentId,
+  documentMatches,
   execute,
   exists,
   field,
-  join,
-  or,
-  stringContains,
+  score,
   subcollection,
-  toLower,
   variable,
 } from "firebase/firestore/pipelines";
 import { firebaseApp } from "./firebase";
@@ -34,7 +31,7 @@ export interface InstructionStep {
 export interface Recipe {
   id: string;
   title: string;
-  instructions: InstructionStep[];
+  instructions: string;
   ingredients: string[];
   authorId: string;
   tags: string[];
@@ -56,11 +53,13 @@ export type RecipeSort = "newest" | "title" | "rating" | "likes";
 export const DEFAULT_RECIPES_LIMIT = 20;
 export const RECIPES_LIMIT_STEP = 20;
 export const MAX_RECIPES_LIMIT = 100;
+const MAX_SEARCH_TEXT_LENGTH = 16_000;
 
 export interface RecipeFilters {
   searchTerm?: string;
   minRating?: number;
   tags?: string[];
+  authorId?: string;
   likedByUserId?: string;
   sort?: RecipeSort;
   limit?: number;
@@ -73,6 +72,20 @@ export interface RecipesQueryResult {
 
 // Firestore Enterprise requires a named database ID (here "friendlymeals", matching firebase.json)
 export const db = getFirestore(firebaseApp, "friendlymeals");
+
+/**
+ * Joins ingredients and tags into a single string indexed alongside `title` and
+ * `instructions` by the Firestore global text search index.
+ */
+export function buildSearchText(
+  recipe: Pick<NewRecipeInput, "ingredients" | "tags">
+): string {
+  const parts = [...(recipe.ingredients ?? []), ...(recipe.tags ?? [])]
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  return parts.join("\n").slice(0, MAX_SEARCH_TEXT_LENGTH).trim();
+}
 
 export async function getTop5Tags(): Promise<string[]> {
   const pipeline = db
@@ -93,8 +106,15 @@ export async function getTop5Tags(): Promise<string[]> {
 }
 
 function toPlainRecipe(id: string, raw: Record<string, unknown>): Recipe {
-  const { createdAt: _createdAt, ...rest } = raw;
+  const {
+    createdAt: _createdAt,
+    searchText: _searchText,
+    searchScore: _searchScore,
+    ...rest
+  } = raw;
   void _createdAt;
+  void _searchText;
+  void _searchScore;
   return {
     ...(rest as Omit<Recipe, "id">),
     id,
@@ -105,9 +125,11 @@ export async function publishRecipe(
   userId: string,
   recipe: NewRecipeInput
 ): Promise<string> {
+  const tags = recipe.tags ?? [];
   const recipeRef = await addDoc(collection(db, "recipes"), {
     ...recipe,
-    tags: recipe.tags ?? [],
+    tags,
+    searchText: buildSearchText({ ingredients: recipe.ingredients, tags }),
     authorId: userId,
     createdAt: serverTimestamp(),
   });
@@ -193,10 +215,10 @@ export async function isRecipeLikedByUser(
 }
 
 /**
- * Workshop pipeline query: loads public recipes with dynamically aggregated
- * review averages and like counts, then applies URL-driven filters and sorting.
- * Fetches `limit + 1` rows to detect `hasMore` without a second count pipeline.
- * Works identically in Node SSR loaders and browser clientLoaders.
+ * Queries public recipes with full-text search (`documentMatches` + `score()`),
+ * dynamically aggregated review averages and like counts, URL-driven filters,
+ * and sorting. Fetches `limit + 1` rows to detect `hasMore` without a second
+ * count pipeline. Works identically in Node SSR loaders and browser clientLoaders.
  */
 export async function queryRecipes(
   filters: RecipeFilters
@@ -205,15 +227,26 @@ export async function queryRecipes(
     MAX_RECIPES_LIMIT,
     Math.max(1, Math.floor(filters.limit ?? DEFAULT_RECIPES_LIMIT))
   );
+  const trimmedSearch = filters.searchTerm?.trim();
 
-  let pipeline = db
-    .pipeline()
-    .collection("recipes")
-    .define(documentId(field("__name__")).as("parentRecipeId"));
+  let pipeline = db.pipeline().collection("recipes");
+
+  if (trimmedSearch) {
+    pipeline = pipeline.search({
+      query: documentMatches(trimmedSearch),
+      addFields: [score().as("searchScore")],
+    });
+  }
+
+  pipeline = pipeline.define(
+    documentId(field("__name__")).as("parentRecipeId")
+  );
+
+  if (filters.authorId) {
+    pipeline = pipeline.where(field("authorId").equal(filters.authorId));
+  }
 
   if (filters.likedByUserId) {
-    // Match deterministic `{recipeId}_{userId}` user-like doc IDs so synthetic
-    // `{recipeId}_seed_like_NN` engagement rows written by the seeder are excluded.
     pipeline = pipeline.where(
       db
         .pipeline()
@@ -221,10 +254,7 @@ export async function queryRecipes(
         .where(
           and(
             field("recipeId").equal(variable("parentRecipeId")),
-            field("userId").equal(filters.likedByUserId),
-            documentId(field("__name__")).equal(
-              concat(variable("parentRecipeId"), "_", filters.likedByUserId)
-            )
+            field("userId").equal(filters.likedByUserId)
           )
         )
         .limit(1)
@@ -251,20 +281,6 @@ export async function queryRecipes(
       .as("likes")
   );
 
-  const trimmedSearch = filters.searchTerm?.trim().toLowerCase();
-  if (trimmedSearch) {
-    pipeline = pipeline.where(
-      or(
-        stringContains(toLower(field("title").coalesce("")), trimmedSearch),
-        stringContains(
-          toLower(join("ingredients", " ").ifError("")),
-          trimmedSearch
-        ),
-        stringContains(toLower(join("tags", " ").ifError("")), trimmedSearch)
-      )
-    );
-  }
-
   if (filters.minRating && filters.minRating > 0) {
     pipeline = pipeline.where(
       field("averageRating").greaterThanOrEqual(filters.minRating)
@@ -275,35 +291,48 @@ export async function queryRecipes(
     pipeline = pipeline.where(field("tags").arrayContainsAll(filters.tags));
   }
 
-  switch (filters.sort) {
-    case "title":
-      pipeline = pipeline.sort(
-        field("title").ascending(),
-        field("__name__").ascending()
-      );
-      break;
-    case "rating":
-      pipeline = pipeline.sort(
-        field("averageRating").descending(),
-        field("title").ascending(),
-        field("__name__").ascending()
-      );
-      break;
-    case "likes":
-      pipeline = pipeline.sort(
-        field("likes").descending(),
-        field("title").ascending(),
-        field("__name__").ascending()
-      );
-      break;
-    case "newest":
-    default:
-      pipeline = pipeline.sort(
-        field("createdAt").coalesce(field("__create_time__")).descending(),
-        field("title").ascending(),
-        field("__name__").ascending()
-      );
-      break;
+  if (filters.sort) {
+    switch (filters.sort) {
+      case "title":
+        pipeline = pipeline.sort(
+          field("title").ascending(),
+          field("__name__").ascending()
+        );
+        break;
+      case "rating":
+        pipeline = pipeline.sort(
+          field("averageRating").descending(),
+          field("title").ascending(),
+          field("__name__").ascending()
+        );
+        break;
+      case "likes":
+        pipeline = pipeline.sort(
+          field("likes").descending(),
+          field("title").ascending(),
+          field("__name__").ascending()
+        );
+        break;
+      case "newest":
+        pipeline = pipeline.sort(
+          field("createdAt").coalesce(field("__create_time__")).descending(),
+          field("title").ascending(),
+          field("__name__").ascending()
+        );
+        break;
+    }
+  } else if (trimmedSearch) {
+    pipeline = pipeline.sort(
+      field("searchScore").descending(),
+      field("title").ascending(),
+      field("__name__").ascending()
+    );
+  } else {
+    pipeline = pipeline.sort(
+      field("createdAt").coalesce(field("__create_time__")).descending(),
+      field("title").ascending(),
+      field("__name__").ascending()
+    );
   }
 
   pipeline = pipeline.limit(effectiveLimit + 1);
@@ -334,17 +363,8 @@ export function formatRecipeMarkdown(recipe: Recipe): string {
   const servingsLabel = /^\d+$/.test(rawServings)
     ? `${rawServings} servings`
     : rawServings;
-
-  const steps = Array.isArray(recipe.instructions) ? recipe.instructions : [];
   const instructionsBody =
-    steps.length > 0
-      ? steps
-          .map(
-            (step, idx) =>
-              `### ${idx + 1}. ${step.title}\n\n${step.content.trim()}`
-          )
-          .join("\n\n")
-      : "No instructions listed.";
+    recipe.instructions?.trim() || "No instructions listed.";
 
   return `# ${recipe.title}
 

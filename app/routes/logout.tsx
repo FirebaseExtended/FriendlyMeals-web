@@ -1,43 +1,59 @@
-import { data, href, redirect } from "react-router";
-import type { Route } from "./+types/logout";
+import { Form, href, Link, redirect, useNavigation } from "react-router";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { signOutUser, getUser } from "@/firebase/auth";
+import { getUser, signOutUser } from "@/firebase/auth";
+
+export const handle = { hideHeaderActions: true };
 
 export function meta() {
-  return [{ title: "Signing Out - Friendly Meals" }];
+  return [{ title: "Sign Out - Friendly Meals" }];
 }
 
-export function headers({ loaderHeaders }: Route.HeadersArgs) {
-  const cacheControl = loaderHeaders.get("Cache-Control");
-  return cacheControl ? { "Cache-Control": cacheControl } : {};
+export function headers() {
+  return { "Cache-Control": "private, no-store" };
 }
 
-// Never redirect on the server: Firebase Auth lives in browser IndexedDB,
-// so hard navigations to /logout must hydrate in the browser to clear session state.
-export async function loader() {
-  return data(null, {
-    headers: { "Cache-Control": "private, no-store" },
-  });
-}
-
-export async function clientLoader() {
+export async function clientAction() {
   await getUser();
   await signOutUser();
-  throw redirect(href("/recipes"));
-}
-clientLoader.hydrate = true as const;
-
-export function HydrateFallback() {
-  return (
-    <div className="flex min-h-[60vh] items-center justify-center p-4">
-      <div className="flex items-center gap-2 rounded-md px-6 py-4 text-muted-foreground">
-        <Spinner className="h-5 w-5" />
-        <span>Signing out...</span>
-      </div>
-    </div>
-  );
+  return redirect(href("/recipes"));
 }
 
 export default function LogoutPage() {
-  return null;
+  const navigation = useNavigation();
+  const isSubmitting = navigation.state !== "idle";
+
+  return (
+    <div className="mx-auto my-12 max-w-md rounded-md border bg-card p-6 text-center shadow-xs space-y-4">
+      <div className="space-y-1.5">
+        <h1 className="font-display text-3xl font-normal text-foreground">
+          Sign out?
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          You&apos;ll need to sign in again to generate, publish, like, or rate
+          recipes.
+        </p>
+      </div>
+      <Form
+        method="post"
+        className="flex flex-wrap items-center justify-center gap-3 pt-1"
+      >
+        <Button type="submit" disabled={isSubmitting} className="gap-1.5">
+          {isSubmitting ? (
+            <>
+              <Spinner className="size-4" />
+              <span>Signing out...</span>
+            </>
+          ) : (
+            "Sign out"
+          )}
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={href("/recipes")} prefetch="intent">
+            Cancel
+          </Link>
+        </Button>
+      </Form>
+    </div>
+  );
 }

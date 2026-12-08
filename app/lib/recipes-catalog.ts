@@ -5,20 +5,13 @@ import {
   type RecipeSort,
 } from "@/firebase/data";
 
-export const DEFAULT_SORT: RecipeSort = "newest";
-
-export const SORT_OPTIONS: ReadonlyArray<{ value: RecipeSort; label: string }> =
-  [
-    { value: "newest", label: "Newest" },
-    { value: "title", label: "Alphabetical" },
-    { value: "rating", label: "Rating" },
-    { value: "likes", label: "Likes" },
-  ];
-
-export function parseSortParam(raw: string | null): RecipeSort {
-  return raw === "title" || raw === "rating" || raw === "likes"
+export function parseSortParam(raw: string | null): RecipeSort | undefined {
+  return raw === "newest" ||
+    raw === "title" ||
+    raw === "rating" ||
+    raw === "likes"
     ? raw
-    : DEFAULT_SORT;
+    : undefined;
 }
 
 export function parseLimitParam(raw: string | null): number {
@@ -32,8 +25,16 @@ export function parseLimitParam(raw: string | null): number {
   return Math.min(MAX_RECIPES_LIMIT, Math.floor(parsed));
 }
 
-export function isLikedFilterEnabled(raw: string | null): boolean {
+function isBooleanFilterEnabled(raw: string | null): boolean {
   return raw === "1" || raw === "true";
+}
+
+export function isLikedFilterEnabled(raw: string | null): boolean {
+  return isBooleanFilterEnabled(raw);
+}
+
+export function isMineFilterEnabled(raw: string | null): boolean {
+  return isBooleanFilterEnabled(raw);
 }
 
 export function parseTagsParam(params: URLSearchParams | FormData): string[] {
@@ -44,9 +45,14 @@ export function parseTagsParam(params: URLSearchParams | FormData): string[] {
     .filter(Boolean);
 }
 
+export interface CatalogUserFilters {
+  likedByUserId?: string;
+  authorId?: string;
+}
+
 export function parseFiltersFromUrl(
   requestUrl: string,
-  likedByUserId?: string
+  userFilters?: CatalogUserFilters
 ): RecipeFilters {
   const url = new URL(requestUrl);
   const rawMinRating = Number(url.searchParams.get("minRating"));
@@ -59,7 +65,8 @@ export function parseFiltersFromUrl(
         ? rawMinRating
         : undefined,
     tags: tags.length > 0 ? tags : undefined,
-    likedByUserId,
+    authorId: userFilters?.authorId,
+    likedByUserId: userFilters?.likedByUserId,
     sort: parseSortParam(url.searchParams.get("sort")),
     limit: parseLimitParam(url.searchParams.get("limit")),
   };
@@ -70,13 +77,20 @@ export function getCatalogFormData(form: HTMLFormElement): FormData {
   const cleaned = new FormData();
 
   const q = raw.get("q");
-  if (typeof q === "string" && q.trim()) {
-    cleaned.set("q", q.trim());
+  const trimmedQ = typeof q === "string" ? q.trim() : "";
+  const hasQuery = Boolean(trimmedQ);
+  if (hasQuery) {
+    cleaned.set("q", trimmedQ);
   }
 
   const rawLiked = raw.get("liked");
   if (typeof rawLiked === "string" && isLikedFilterEnabled(rawLiked)) {
     cleaned.set("liked", "1");
+  }
+
+  const rawMine = raw.get("mine");
+  if (typeof rawMine === "string" && isMineFilterEnabled(rawMine)) {
+    cleaned.set("mine", "1");
   }
 
   const minRating = Number(raw.get("minRating"));
@@ -90,7 +104,7 @@ export function getCatalogFormData(form: HTMLFormElement): FormData {
 
   const rawSort = raw.get("sort");
   const sort = parseSortParam(typeof rawSort === "string" ? rawSort : null);
-  if (sort !== DEFAULT_SORT) {
+  if (sort && (hasQuery || sort !== "newest")) {
     cleaned.set("sort", sort);
   }
 

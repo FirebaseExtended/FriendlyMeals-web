@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   href,
   isRouteErrorResponse,
@@ -10,6 +11,7 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 import { Button } from "@/components/ui/button";
+import { markAppHydrated } from "@/lib/hydration.client";
 import "./index.css";
 
 export const links: Route.LinksFunction = () => [
@@ -45,6 +47,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    markAppHydrated();
+  }, []);
+
   return <Outlet />;
 }
 

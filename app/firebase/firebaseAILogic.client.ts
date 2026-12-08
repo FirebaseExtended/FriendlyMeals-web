@@ -47,9 +47,39 @@ const recipeSchema = Schema.object({
   },
 });
 
+interface GeneratedRecipePayload extends Omit<NewRecipeInput, "instructions"> {
+  instructions?: InstructionStep[];
+}
+
+function stripLeadingStepPrefix(title: string): string {
+  return title.replace(/^(?:step\s*\d+\s*[:.-]\s*|\d+[.):-]\s+)/i, "").trim();
+}
+
+/**
+ * Serializes structured cooking steps into deterministic Markdown headings
+ * (`### 1. Title\n\nContent`) so `instructions: string` stays 100% compatible
+ * with Android/iOS clients and Firestore full-text search.
+ */
+export function formatInstructionSteps(steps: InstructionStep[]): string {
+  return steps
+    .map((step) => ({
+      title: stripLeadingStepPrefix(step.title),
+      content: step.content.trim(),
+    }))
+    .filter((step) => step.title.length > 0 || step.content.length > 0)
+    .map((step, index) => {
+      const heading = step.title
+        ? `### ${index + 1}. ${step.title}`
+        : `### ${index + 1}. Step ${index + 1}`;
+      return step.content ? `${heading}\n\n${step.content}` : heading;
+    })
+    .join("\n\n");
+}
+
 /**
  * Calls Gemini directly from the client via Firebase AI Logic to generate a
- * structured JSON recipe matching `recipeSchema`.
+ * structured JSON recipe matching `recipeSchema`, then formats the steps into
+ * Markdown for `instructions: string`.
  */
 export async function generateStructuredJsonRecipe(
   ingredients: string,
@@ -78,9 +108,11 @@ export async function generateStructuredJsonRecipe(
   if (finishReason && finishReason !== FinishReason.STOP) {
     throw new Error(`Recipe generation incomplete (${finishReason}).`);
   }
-  const parsed = JSON.parse(result.response.text()) as Partial<NewRecipeInput>;
+  const parsed = JSON.parse(
+    result.response.text()
+  ) as Partial<GeneratedRecipePayload>;
 
-  const instructions: InstructionStep[] = Array.isArray(parsed.instructions)
+  const steps: InstructionStep[] = Array.isArray(parsed.instructions)
     ? parsed.instructions
         .filter(
           (step): step is InstructionStep =>
@@ -95,14 +127,14 @@ export async function generateStructuredJsonRecipe(
         .filter((step) => step.title.length > 0 && step.content.length > 0)
     : [];
 
-  if (instructions.length === 0) {
+  if (steps.length === 0) {
     throw new Error("Recipe generation incomplete (no valid cooking steps).");
   }
 
   return {
     title: parsed.title || "Chef's Special",
     ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [],
-    instructions,
+    instructions: formatInstructionSteps(steps),
     tags: Array.isArray(parsed.tags) ? parsed.tags : [],
     prepTime: parsed.prepTime || "15 mins",
     cookTime: parsed.cookTime || "20 mins",

@@ -10,13 +10,14 @@ rules_version = '2';
 //              Cloud CDN caching; contains no PII, only authorId UID)
 // Fields:
 //   - title: string (required, 1..200 chars)
-//   - instructions: list<{ title: string, content: string }> (required, 1..50 steps)
+//   - instructions: string (required, 1..20000 chars, Markdown or plain text)
 //   - ingredients: list<string> (required, max 100 items)
 //   - tags: list<string> (required, max 20 items)
 //   - prepTime: string (required, 1..100 chars)
 //   - cookTime: string (required, 1..100 chars)
 //   - servings: string (required, 1..100 chars)
 //   - authorId: string (required, immutable, matches request.auth.uid)
+//   - searchText: string (optional, 0..30000 chars, derived ingredients and tags for full-text search)
 //   - imageUri: string (optional, http/https URL <= 2048 chars)
 //   - createdAt: timestamp (optional, recipe creation timestamp)
 //
@@ -36,7 +37,7 @@ rules_version = '2';
 // Public read: yes (aggregated in SSR/client pipelines; contains no PII)
 // Fields:
 //   - recipeId: string (required, immutable, 1..128 chars)
-//   - userId: string (required, immutable, matches request.auth.uid)
+//   - userId: string (required, immutable, matches request.auth.uid or "seed" for seed likes)
 //
 // ===============================================================
 
@@ -89,23 +90,10 @@ service cloud.firestore {
                 && request.resource.data[field][0].size() <= 200));
     }
 
-    function isValidInstructionStep(step) {
-      return step is map
-        && step.keys().hasAll(['title', 'content'])
-        && step.keys().hasOnly(['title', 'content'])
-        && step.title is string
-        && step.title.size() >= 1
-        && step.title.size() <= 200
-        && step.content is string
-        && step.content.size() >= 1
-        && step.content.size() <= 5000;
-    }
-
-    function isValidInstructionsList(field, maxLen) {
-      return request.resource.data[field] is list
-        && request.resource.data[field].size() >= 1
-        && request.resource.data[field].size() <= maxLen
-        && isValidInstructionStep(request.resource.data[field][0]);
+    function isValidOptionalString(field, maxLen) {
+      return !(field in request.resource.data)
+        || (request.resource.data[field] is string
+            && request.resource.data[field].size() <= maxLen);
     }
 
     // ===============================================================
@@ -131,17 +119,21 @@ service cloud.firestore {
           'cookTime',
           'servings',
           'authorId',
+          'searchText',
           'imageUri',
           'createdAt'
         ])
         && validStringLength('title', 1, 200)
-        && isValidInstructionsList('instructions', 50)
+        && request.resource.data.instructions is string
+        && request.resource.data.instructions.size() > 0
+        && request.resource.data.instructions.size() <= 20000
         && validStringLength('prepTime', 1, 100)
         && validStringLength('cookTime', 1, 100)
         && validStringLength('servings', 1, 100)
         && validStringLength('authorId', 1, 128)
         && isValidBoundedList('ingredients', 100)
         && isValidBoundedList('tags', 20)
+        && isValidOptionalString('searchText', 30000)
         && isValidOptionalUrl('imageUri')
         && isValidOptionalTimestamp('createdAt');
     }
@@ -177,13 +169,17 @@ service cloud.firestore {
 
     function isValidLike(likeId) {
       let recipeId = request.resource.data.recipeId;
+      let isUserLike =
+        request.resource.data.userId == request.auth.uid
+        && likeId == recipeId + "_" + request.auth.uid;
+      let isSeedLike =
+        request.resource.data.userId == "seed"
+        && isSeedLikeId(likeId, recipeId)
+        && isSeedRecipeAuthor(recipeId);
       return hasRequiredFields(['userId', 'recipeId'])
         && hasOnlyAllowedFields(['userId', 'recipeId'])
         && validStringLength('recipeId', 1, 128)
-        && request.resource.data.userId == request.auth.uid
-        && (likeId == recipeId + "_" + request.auth.uid
-            || (isSeedLikeId(likeId, recipeId)
-                && isSeedRecipeAuthor(recipeId)));
+        && (isUserLike || isSeedLike);
     }
 
     // ===============================================================
@@ -223,7 +219,10 @@ service cloud.firestore {
                     && (likeId != request.resource.data.recipeId + "_" + request.auth.uid
                         || exists(/databases/$(database)/documents/recipes/$(request.resource.data.recipeId)))
                     && isValidLike(likeId);
-      allow update: if isOwner(resource.data.userId)
+      allow update: if (isOwner(resource.data.userId)
+                        || (resource.data.userId == "seed"
+                            && isSeedLikeId(likeId, resource.data.recipeId)
+                            && isSeedRecipeAuthor(resource.data.recipeId)))
                     && request.resource.data.userId == resource.data.userId
                     && request.resource.data.recipeId == resource.data.recipeId
                     && isValidLike(likeId);
