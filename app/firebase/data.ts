@@ -1,26 +1,11 @@
 import {
-  addDoc,
-  collection,
   deleteDoc,
   doc,
   getDoc,
   getFirestore,
-  serverTimestamp,
   setDoc,
 } from "firebase/firestore";
-import {
-  and,
-  average,
-  countAll,
-  documentId,
-  documentMatches,
-  execute,
-  exists,
-  field,
-  score,
-  subcollection,
-  variable,
-} from "firebase/firestore/pipelines";
+import { execute } from "firebase/firestore/pipelines";
 import { firebaseApp } from "./firebase";
 
 export interface InstructionStep {
@@ -88,21 +73,8 @@ export function buildSearchText(
 }
 
 export async function getTop5Tags(): Promise<string[]> {
-  const pipeline = db
-    .pipeline()
-    .collection("recipes")
-    .unnest(field("tags").as("tagName"))
-    .aggregate({
-      accumulators: [countAll().as("tagCount")],
-      groups: ["tagName"],
-    })
-    .sort(field("tagCount").descending(), field("tagName").ascending())
-    .limit(5);
-
-  const { results } = await execute(pipeline);
-  return results
-    .map((result) => result.data().tagName)
-    .filter((tag): tag is string => typeof tag === "string" && tag.length > 0);
+  // TODO: Implement top 5 tags pipeline query
+  return [];
 }
 
 function toPlainRecipe(id: string, raw: Record<string, unknown>): Recipe {
@@ -125,47 +97,16 @@ export async function publishRecipe(
   userId: string,
   recipe: NewRecipeInput
 ): Promise<string> {
-  const tags = recipe.tags ?? [];
-  const recipeRef = await addDoc(collection(db, "recipes"), {
-    ...recipe,
-    tags,
-    searchText: buildSearchText({ ingredients: recipe.ingredients, tags }),
-    authorId: userId,
-    createdAt: serverTimestamp(),
-  });
-  return recipeRef.id;
+  // TODO: Implement writing a recipe document to Firestore
+  void userId;
+  void recipe;
+  return "";
 }
 
 export async function getRecipe(recipeId: string): Promise<Recipe | null> {
-  const pipeline = db
-    .pipeline()
-    .documents([`recipes/${recipeId}`])
-    .where(exists("title"))
-    .define(documentId(field("__name__")).as("parentRecipeId"))
-    .addFields(
-      subcollection("reviews")
-        .aggregate(average("rating").as("avg"))
-        .toScalarExpression()
-        .coalesce(0)
-        .as("averageRating"),
-      db
-        .pipeline()
-        .collection("likes")
-        .where(field("recipeId").equal(variable("parentRecipeId")))
-        .aggregate(countAll().as("count"))
-        .toScalarExpression()
-        .coalesce(0)
-        .as("likes")
-    );
-
-  const { results } = await execute(pipeline);
-  const result = results[0];
-  const raw = result?.data();
-  if (!result?.id || !raw) {
-    return null;
-  }
-
-  return toPlainRecipe(result.id, raw);
+  // TODO: Implement reading a single recipe with dynamic rating and likes aggregation
+  void recipeId;
+  return null;
 }
 
 export async function deleteRecipe(recipeId: string): Promise<void> {
@@ -227,115 +168,14 @@ export async function queryRecipes(
     MAX_RECIPES_LIMIT,
     Math.max(1, Math.floor(filters.limit ?? DEFAULT_RECIPES_LIMIT))
   );
-  const trimmedSearch = filters.searchTerm?.trim();
 
-  let pipeline = db.pipeline().collection("recipes");
+  const pipeline = db
+    .pipeline()
+    .collection("recipes")
+    .limit(effectiveLimit + 1);
 
-  if (trimmedSearch) {
-    pipeline = pipeline.search({
-      query: documentMatches(trimmedSearch),
-      addFields: [score().as("searchScore")],
-    });
-  }
-
-  pipeline = pipeline.define(
-    documentId(field("__name__")).as("parentRecipeId")
-  );
-
-  if (filters.authorId) {
-    pipeline = pipeline.where(field("authorId").equal(filters.authorId));
-  }
-
-  if (filters.likedByUserId) {
-    pipeline = pipeline.where(
-      db
-        .pipeline()
-        .collection("likes")
-        .where(
-          and(
-            field("recipeId").equal(variable("parentRecipeId")),
-            field("userId").equal(filters.likedByUserId)
-          )
-        )
-        .limit(1)
-        .aggregate(countAll().as("liked"))
-        .toScalarExpression()
-        .coalesce(0)
-        .greaterThan(0)
-    );
-  }
-
-  pipeline = pipeline.addFields(
-    subcollection("reviews")
-      .aggregate(average("rating").as("avg"))
-      .toScalarExpression()
-      .coalesce(0)
-      .as("averageRating"),
-    db
-      .pipeline()
-      .collection("likes")
-      .where(field("recipeId").equal(variable("parentRecipeId")))
-      .aggregate(countAll().as("count"))
-      .toScalarExpression()
-      .coalesce(0)
-      .as("likes")
-  );
-
-  if (filters.minRating && filters.minRating > 0) {
-    pipeline = pipeline.where(
-      field("averageRating").greaterThanOrEqual(filters.minRating)
-    );
-  }
-
-  if (filters.tags && filters.tags.length > 0) {
-    pipeline = pipeline.where(field("tags").arrayContainsAll(filters.tags));
-  }
-
-  if (filters.sort) {
-    switch (filters.sort) {
-      case "title":
-        pipeline = pipeline.sort(
-          field("title").ascending(),
-          field("__name__").ascending()
-        );
-        break;
-      case "rating":
-        pipeline = pipeline.sort(
-          field("averageRating").descending(),
-          field("title").ascending(),
-          field("__name__").ascending()
-        );
-        break;
-      case "likes":
-        pipeline = pipeline.sort(
-          field("likes").descending(),
-          field("title").ascending(),
-          field("__name__").ascending()
-        );
-        break;
-      case "newest":
-        pipeline = pipeline.sort(
-          field("createdAt").coalesce(field("__create_time__")).descending(),
-          field("title").ascending(),
-          field("__name__").ascending()
-        );
-        break;
-    }
-  } else if (trimmedSearch) {
-    pipeline = pipeline.sort(
-      field("searchScore").descending(),
-      field("title").ascending(),
-      field("__name__").ascending()
-    );
-  } else {
-    pipeline = pipeline.sort(
-      field("createdAt").coalesce(field("__create_time__")).descending(),
-      field("title").ascending(),
-      field("__name__").ascending()
-    );
-  }
-
-  pipeline = pipeline.limit(effectiveLimit + 1);
+  // TODO: Add search, author/like filters, dynamic reviews + likes aggregations,
+  // minRating, tags, and sorting stages in the codelab steps.
 
   const { results } = await execute(pipeline);
   const rows = results.flatMap((result) =>
