@@ -1,12 +1,31 @@
-# FriendlyMeals (React Router SSR + Firebase Workshop)
+# FriendlyMeals
 
-FriendlyMeals is a recipe generator and community cookbook built with React 19, React Router v8 (Framework Mode with SSR), and Firebase:
+FriendlyMeals is a recipe generator and community cookbook built with React 19, React Router v8 (Framework Mode with selective SSR), and Firebase.
 
-- **Firebase AI Logic (`firebase/ai`)**: Generates structured JSON recipes from the browser with `gemini-3.8-flash` and `Schema.object`.
-- **Firestore Enterprise (`firebase/firestore/pipelines`)**: Computes recipe review averages, like counts, tags, and search filters in a single pipeline query shared between Node SSR `loader`s and browser `clientLoader`s.
-- **React Router SSR + resource routes**: Renders `/`, `/recipes`, and `/recipes/:recipeId` on the server with Cloud CDN `Cache-Control` headers, skips the server hop on subsequent SPA navigations, handles mutations with `clientAction` + `useFetcher`, and serves raw `text/markdown` at `/recipes/:recipeId.md` for agents and `curl`.
+> **Hosting vs. App Hosting:** Static SPAs (`ssr: false`) deploy cleanly to classic Firebase Hosting. This `main` branch runs with `ssr: true` and deploys to **Firebase App Hosting** (Cloud Run + Cloud CDN).
+
+## Branches
+
+| Branch                       | Purpose                                                                   |
+| :--------------------------- | :------------------------------------------------------------------------ |
+| `main`                       | Complete SSR application (single flagship source of truth).               |
+| `codelab`                    | Starter branch for the Firestore Enterprise pipeline queries web codelab. |
+| `workshop/react-summit-2026` | Preserved conference workshop snapshot.                                   |
+
+## Architecture highlights
+
+- **Firebase AI Logic (`firebase/ai`)**: Generates structured JSON recipes from the browser with `gemini-3.8-flash` and `Schema.object`, then serializes cooking steps into Markdown (`instructions: string`) compatible with Android and iOS clients.
+- **Firestore Enterprise (`firebase/firestore/pipelines`)**: Runs full-text search (`pipeline.search(documentMatches(...))` + `score()`), dynamic review averages, like counts, author/like filters (**My recipes** and **My likes**), tag filtering, and top-tag aggregation in pipeline queries shared by Node SSR `loader`s and browser `clientLoader`s.
+- **React Router SSR + resource routes**: Renders `/recipes` and `/recipes/:recipeId` on Cloud Run with Cloud CDN `Cache-Control` headers, skips the server hop on subsequent SPA navigations, handles mutations via `clientAction` + `useFetcher`, and serves raw `text/markdown` at `/recipes/:recipeId.md`.
 - **Firebase Authentication (`@firebase-oss/ui-shadcn`)**: Prebuilt Shadcn sign-in and sign-up screens (Email/Password + Google) with client-side route protection (`clientLoader` + `getUser()` in `app/routes/generate.tsx`), a client-hydrated `/logout` route, and `request.auth.uid` Security Rules.
-- **Production hardening + App Hosting**: Browser-guarded Firebase App Check, Remote Config (`recipe_system_prompt` and `recipe_model`), structured Cloud Logging SSR error reporting, and Firebase App Hosting (`apphosting.yaml`).
+- **Production hardening + App Hosting**: Browser-guarded Firebase App Check, Remote Config (`recipe_model` and `recipe_system_prompt`), structured Cloud Logging SSR error reporting, and Firebase App Hosting (`apphosting.yaml`).
+
+## Prerequisites
+
+- **Node.js `>= 22`**
+- **`npm`** (required so `package.json` `overrides` resolve `@firebase-oss/ui-core` and `@firebase-oss/ui-react` against `firebase`)
+- **Firebase CLI (`firebase-tools >= 15.33.0`)**: `npm install -g firebase-tools`
+- A Firebase project on the [Blaze pay-as-you-go plan](https://console.firebase.google.com/project/_/overview?purchaseBillingPlan=metered) (required for Firestore Enterprise and App Hosting)
 
 ## Setup
 
@@ -16,25 +35,29 @@ FriendlyMeals is a recipe generator and community cookbook built with React 19, 
    npm install
    ```
 
-2. **Create a Firebase project and register a web app**
+2. **Connect your Firebase project and register a Web app**
 
-   - Create or select a project in the [Firebase Console](https://console.firebase.google.com/) and [upgrade to the Blaze pay-as-you-go plan](https://console.firebase.google.com/project/_/overview?purchaseBillingPlan=metered) (required for Firestore Enterprise and App Hosting).
-   - Log in and select the project in the Firebase CLI:
+   ```bash
+   firebase login
+   firebase use <YOUR_PROJECT_ID>
+   ```
 
-     ```bash
-     firebase login
-     firebase use <YOUR_PROJECT_ID>
-     ```
+   Register a Web app in [Project settings](https://console.firebase.google.com/project/_/settings/general/) (or run `firebase apps:create WEB friendlymeals` followed by `firebase apps:sdkconfig WEB`) and paste the `firebaseConfig` object into `app/firebase/firebase-config.ts` for local development. Keep `firebaseConfig` empty (`{}`) in Git so Firebase App Hosting uses zero-argument `initializeApp()` automatic initialization in production.
 
-   - Register a Web app in [Project settings](https://console.firebase.google.com/project/_/settings/general/) (or via CLI with `firebase apps:create WEB friendlymeals` and `firebase apps:sdkconfig WEB`) and paste the `firebaseConfig` object into `app/firebase/firebase-config.ts` for local development. Leave `firebaseConfig` uncommitted (`{}`) in git if you want Firebase App Hosting to use zero-argument `initializeApp()` automatic initialization in production.
+3. **Initialize and deploy Authentication**
 
-3. **Enable Authentication providers**
+   Initialize Auth configuration (accept the default Hosting site prompt if asked) and deploy it:
 
-   In [Authentication > Sign-in method](https://console.firebase.google.com/project/_/authentication/providers), enable **Email/Password** and **Google**.
+   ```bash
+   firebase init auth
+   firebase deploy --only auth
+   ```
+
+   In [Authentication > Sign-in method](https://console.firebase.google.com/project/_/authentication/providers), verify that **Email/Password** and **Google** are enabled.
 
 4. **Provision Firestore Enterprise, rules, and indexes**
 
-   Firestore Enterprise uses a named database ID (`friendlymeals` in `firebase.json` and `app/firebase/data.ts`), with native Firestore access and realtime updates enabled by default:
+   Firestore Enterprise requires a named database ID (`friendlymeals` in `firebase.json` and `app/firebase/data.ts`):
 
    ```bash
    firebase firestore:databases:create friendlymeals \
@@ -44,15 +67,15 @@ FriendlyMeals is a recipe generator and community cookbook built with React 19, 
    firebase deploy --only firestore
    ```
 
-5. **Enable and configure Firebase AI Logic**
+   > **Note:** The global full-text search index on `recipes` (`title`, `instructions`, `searchText`) builds asynchronously in the background (typically 1–2 minutes). While it builds, keyword search shows an inline message instead of crashing; browse, filter, and seed operations work immediately.
 
-   Enable the Gemini Developer API provider, restrict requests to authenticated users, and turn on AI monitoring:
+5. **Enable Firebase AI Logic**
 
    ```bash
-   firebase ailogic:providers:enable gemini-developer-api
-   firebase ailogic:config:set security.auth-only true --force
-   firebase ailogic:config:set monitoring.state true --force
+   firebase init ailogic
    ```
+
+   Follow the interactive prompts to enable the Gemini Developer API provider for your project.
 
 6. **Deploy Remote Config parameters**
 
@@ -62,33 +85,62 @@ FriendlyMeals is a recipe generator and community cookbook built with React 19, 
    firebase deploy --only remoteconfig
    ```
 
-   _(If you are reusing a Firebase project that already has Remote Config parameters, run `firebase remoteconfig:get` first and merge existing keys into `remoteconfig.template.json` before deploying.)_
+   _(If your Firebase project already has Remote Config parameters, run `firebase remoteconfig:get` first and merge existing keys into `remoteconfig.template.json` before deploying.)_
 
-   You can update live values later in [Remote Config](https://console.firebase.google.com/project/_/config) without redeploying the app, or pull remote edits locally with `firebase remoteconfig:get -o remoteconfig.template.json`.
+7. **Configure localhost App Check debug token (when App Check is enforced)**
 
-7. **Start the dev server**
+   Start the dev server:
 
    ```bash
    npm run dev
    ```
 
-## Production hardening and deployment
+   In development, `app/firebase/firebase.ts` automatically activates the App Check debug provider and prints a `Firebase App Check debug token` in the browser console. Copy that token and register it under [App Check > Apps > Manage debug tokens](https://console.firebase.google.com/project/_/appcheck/apps) (or pin a fixed token via `VITE_APPCHECK_DEBUG_TOKEN` in `.env.local`).
 
-- **App Check**:
-  1. In [App Check > Apps](https://console.firebase.google.com/project/_/appcheck/apps), register your Web app with a **reCAPTCHA Enterprise** site key.
-  2. For local development (`npm run dev`), copy the `Firebase App Check debug token` printed in your browser console and add it in App Check > **Manage debug tokens**. For production on App Hosting, add `VITE_RECAPTCHA_SITE_KEY` under `env` in `apphosting.yaml`.
-  3. In [App Check > APIs](https://console.firebase.google.com/project/_/appcheck/products), enforce App Check on **Firebase AI Logic** (note: once enforced, `/generate` rejects Gemini calls until your Web app and debug token are configured). Leave **Cloud Firestore** unenforced so Cloud Run SSR `loader`s can read public recipes without a browser reCAPTCHA token.
-- **App Hosting**:
-  1. In [App Hosting](https://console.firebase.google.com/project/_/apphosting), connect your GitHub repository, create the `friendly-meals` backend (`apphosting.yaml`), and **associate your Firebase Web app** with the backend so App Hosting injects `FIREBASE_WEBAPP_CONFIG` for zero-argument `initializeApp()`. (To provision and deploy from local source via CLI instead, run `firebase apphosting:backends:create --non-interactive --backend friendly-meals --primary-region us-central1 --app <YOUR_FIREBASE_WEB_APP_ID> -s firebase-app-hosting-compute@<YOUR_PROJECT_ID>.iam.gserviceaccount.com --root-dir /` followed by `firebase deploy --only apphosting`.)
-  2. After the backend is created, add its `<BACKEND_ID>--<PROJECT_ID>.<REGION>.hosted.app` domain in [Authentication > Settings > Authorized domains](https://console.firebase.google.com/project/_/authentication/settings) so Google Sign-In works on the live URL.
+## Production hardening and App Hosting deployment
+
+1. **Register App Check with reCAPTCHA Enterprise**
+   - Create a reCAPTCHA Enterprise site key in Google Cloud and register your Web app in [App Check > Apps](https://console.firebase.google.com/project/_/appcheck/apps).
+   - In [App Check > APIs](https://console.firebase.google.com/project/_/appcheck/products), enforce App Check on **Firebase AI Logic**. Leave **Cloud Firestore** unenforced so unauthenticated Cloud Run SSR `loader`s can read public recipes without a browser reCAPTCHA token (rely on Cloud CDN caching, Spend Caps, and abuse monitoring in production).
+
+2. **Configure `VITE_RECAPTCHA_SITE_KEY` before your first deploy (single build)**
+   - Add your reCAPTCHA Enterprise site key under `env` in `apphosting.yaml` _before_ deploying so production only needs one build:
+
+     ```yaml
+     env:
+       - variable: VITE_RECAPTCHA_SITE_KEY
+         value: <YOUR_RECAPTCHA_SITE_KEY>
+         availability:
+           - BUILD
+           - RUNTIME
+     ```
+
+3. **Create and deploy the App Hosting backend**
+   - Connect your repository in [App Hosting](https://console.firebase.google.com/project/_/apphosting), or create and deploy from local source via CLI (associating your Web app so App Hosting injects `FIREBASE_WEBAPP_CONFIG`):
+
+     ```bash
+     firebase apphosting:backends:create \
+       --non-interactive \
+       --backend friendly-meals \
+       --primary-region us-central1 \
+       --app <YOUR_FIREBASE_WEB_APP_ID> \
+       -s firebase-app-hosting-compute@<YOUR_PROJECT_ID>.iam.gserviceaccount.com \
+       --root-dir /
+
+     firebase deploy --only apphosting
+     ```
+
+4. **Allow your `.hosted.app` domain**
+   - After the first deploy finishes, add `<BACKEND_ID>--<PROJECT_ID>.<REGION>.hosted.app` to both [Authentication > Settings > Authorized domains](https://console.firebase.google.com/project/_/authentication/settings) and your reCAPTCHA Enterprise key's **Allowed domains** (no second build required).
 
 ## Scripts
 
 ```bash
-npm run dev        # Start Vite 8 + React Router SSR dev server
-npm run typecheck  # Run react-router typegen && tsc -b (TypeScript 7)
-npm run lint       # Run Oxlint (type-aware + React Compiler rules)
-npm run format     # Format files with Oxfmt
-npm run build      # Build client assets (Oxc React Compiler) + SSR server bundle
-npm run start      # Serve production SSR build locally
+npm run dev           # Start Vite 8 + React Router SSR dev server
+npm run typecheck     # Run react-router typegen && tsc -b (TypeScript 7)
+npm run lint          # Run Oxlint (type-aware + React Compiler rules)
+npm run format        # Format files with Oxfmt
+npm run format:check  # Check formatting with Oxfmt
+npm run build         # Build client assets (Oxc React Compiler) + SSR server bundle
+npm run start         # Serve production SSR build locally
 ```
