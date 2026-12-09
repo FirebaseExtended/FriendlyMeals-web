@@ -53,7 +53,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import { consumeInitialHydration } from "@/lib/hydration.client";
 import {
   getCatalogFormData,
   isLikedFilterEnabled,
@@ -119,13 +118,8 @@ function getQueryError(
   return null;
 }
 
-export function headers({ loaderHeaders, errorHeaders }: Route.HeadersArgs) {
-  if (errorHeaders) {
-    return {};
-  }
-  const cacheControl = loaderHeaders.get("Cache-Control");
-  return cacheControl ? { "Cache-Control": cacheControl } : {};
-}
+// TODO(codelab): Export `headers({ loaderHeaders, errorHeaders })` to forward
+// `Cache-Control` for SSR HTML responses only when `errorHeaders` is absent.
 
 export function meta() {
   return [
@@ -173,26 +167,8 @@ async function loadRecipesCatalog(
 
 // Initial HTML request renders on Cloud Run so search engines and agents get full HTML
 export async function loader({ request }: Route.LoaderArgs) {
-  const url = new URL(request.url);
-  const wantsLiked = isLikedFilterEnabled(url.searchParams.get("liked"));
-  const wantsMine = isMineFilterEnabled(url.searchParams.get("mine"));
-
-  if (wantsLiked || wantsMine) {
-    const topTags = await getTop5Tags().catch(() => []);
-    return data<CatalogLoaderData>(
-      {
-        recipes: [],
-        hasMore: false,
-        topTags,
-        pendingClientFilter: true,
-        queryError: null,
-      },
-      {
-        headers: { "Cache-Control": "private, no-store" },
-      }
-    );
-  }
-
+  // TODO(codelab): On cold SSR requests with `?liked=1` or `?mine=1`, return
+  // `pendingClientFilter: true` with `Cache-Control: private, no-store`.
   const payload = await loadRecipesCatalog(request);
   if (payload.queryError) {
     return data(payload, {
@@ -201,46 +177,17 @@ export async function loader({ request }: Route.LoaderArgs) {
     });
   }
 
+  // TODO(codelab): Switch public catalog responses to
+  // `"public, max-age=60, stale-while-revalidate=300"` for Cloud CDN caching.
   return data(payload, {
-    headers: {
-      "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
-    },
+    headers: { "Cache-Control": "no-store" },
   });
 }
 
-// Hydrates `?liked=1` / `?mine=1` from IndexedDB auth and queries Firestore directly on SPA navigations
-export async function clientLoader({
-  request,
-  serverLoader,
-}: Route.ClientLoaderArgs) {
-  const isInitial = consumeInitialHydration(request.url);
-  const url = new URL(request.url);
-  const wantsLiked = isLikedFilterEnabled(url.searchParams.get("liked"));
-  const wantsMine = isMineFilterEnabled(url.searchParams.get("mine"));
-
-  if (wantsLiked || wantsMine) {
-    const user = await getUser();
-    if (!user) {
-      url.searchParams.delete("liked");
-      url.searchParams.delete("mine");
-      url.searchParams.delete("limit");
-      const fallbackQs = url.searchParams.toString();
-      throw redirect(
-        fallbackQs ? `${href("/recipes")}?${fallbackQs}` : href("/recipes")
-      );
-    }
-    return loadRecipesCatalog(request, {
-      likedByUserId: wantsLiked ? user.uid : undefined,
-      authorId: wantsMine ? user.uid : undefined,
-    });
-  }
-
-  if (isInitial) {
-    return serverLoader();
-  }
-  return loadRecipesCatalog(request);
-}
-clientLoader.hydrate = true as const;
+// TODO(codelab): Export `clientLoader` (`clientLoader.hydrate = true as const`)
+// to reuse `serverLoader()` on initial hydration, resolve `?liked=1` and
+// `?mine=1` from Firebase Auth in the browser, and query Firestore directly on
+// follow-up navigations.
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
   const user = await getUser();

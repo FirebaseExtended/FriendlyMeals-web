@@ -29,8 +29,8 @@ let isAuthReady = false;
  */
 export async function getUser(): Promise<FirebaseUser | null> {
   const auth = getAuth(firebaseApp);
-  await auth.authStateReady();
-  isAuthReady = true;
+  // TODO(codelab): Wait for `await auth.authStateReady()` so Firebase Auth
+  // finishes restoring any IndexedDB session before reading `auth.currentUser`.
   return auth.currentUser;
 }
 

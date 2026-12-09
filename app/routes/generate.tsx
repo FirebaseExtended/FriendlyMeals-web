@@ -28,15 +28,9 @@ export function headers() {
   return { "Cache-Control": "private, no-store" };
 }
 
-export async function clientLoader({ request }: Route.ClientLoaderArgs) {
-  const user = await getUser();
-  if (!user) {
-    const url = new URL(request.url);
-    const redirectTo = `${url.pathname}${url.search}`;
-    throw redirect(
-      `${href("/login")}?redirectTo=${encodeURIComponent(redirectTo)}`
-    );
-  }
+export async function clientLoader() {
+  // TODO(codelab): Call `await getUser()` and redirect signed-out visitors
+  // to `/login?redirectTo=...` before returning `null`.
   return null;
 }
 clientLoader.hydrate = true as const;

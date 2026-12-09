@@ -1,35 +1,12 @@
-import {
-  data,
-  href,
-  redirect,
-  type ShouldRevalidateFunctionArgs,
-} from "react-router";
+import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/recipe.$recipeId";
 import RecipeDetail from "@/components/Recipe";
-import {
-  addReview,
-  deleteRecipe,
-  getRecipe,
-  isRecipeLikedByUser,
-  likeRecipe,
-  unlikeRecipe,
-} from "@/firebase/data";
-import { getUser } from "@/firebase/auth";
-import { consumeInitialHydration } from "@/lib/hydration.client";
+import type { Recipe } from "@/firebase/data";
 
 export const handle = { hideHeader: true };
 
-// Omit `s-maxage` so Firebase App Hosting's Cloud CDN honors `stale-while-revalidate`
-const PUBLIC_RECIPE_CACHE_CONTROL =
-  "public, max-age=60, stale-while-revalidate=300";
-
-export function headers({ loaderHeaders, errorHeaders }: Route.HeadersArgs) {
-  if (errorHeaders) {
-    return {};
-  }
-  const cacheControl = loaderHeaders.get("Cache-Control");
-  return cacheControl ? { "Cache-Control": cacheControl } : {};
-}
+// TODO(codelab): Export `headers({ loaderHeaders, errorHeaders })` to forward
+// `Cache-Control` only when `errorHeaders` is absent.
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const title = loaderData?.recipe?.title || "Recipe";
@@ -39,66 +16,19 @@ export function meta({ loaderData }: Route.MetaArgs) {
   ];
 }
 
-// Initial HTML request runs on the server and can be cached by Cloud CDN
-export async function loader({ params }: Route.LoaderArgs) {
-  if (!params.recipeId) {
-    throw data("No recipe ID provided", { status: 400 });
-  }
-  const recipe = await getRecipe(params.recipeId);
-  if (!recipe) {
-    throw data("Recipe not found", { status: 404 });
-  }
-  return data(
-    {
-      recipe,
-      isLiked: false,
-    },
-    {
-      headers: { "Cache-Control": PUBLIC_RECIPE_CACHE_CONTROL },
-    }
+// TODO(codelab): Server-render the recipe by loading `params.recipeId` with `getRecipe()`.
+export async function loader(): Promise<
+  ReturnType<typeof data<{ recipe: Recipe; isLiked: boolean }>>
+> {
+  throw data(
+    "TODO(codelab): Implement loader in app/routes/recipe.$recipeId.tsx.",
+    { status: 501 }
   );
 }
 
-// Hydrates `isLiked` from IndexedDB auth in parallel and queries Firestore directly on SPA navigations
-export async function clientLoader({
-  request,
-  params,
-  serverLoader,
-}: Route.ClientLoaderArgs) {
-  const isInitial = consumeInitialHydration(request.url);
-  const recipeId = params.recipeId;
-  if (!recipeId) {
-    throw data("No recipe ID provided", { status: 400 });
-  }
-
-  const likedPromise = getUser().then((user) =>
-    user ? isRecipeLikedByUser(user.uid, recipeId).catch(() => false) : false
-  );
-
-  if (isInitial) {
-    const [serverData, isLiked] = await Promise.all([
-      serverLoader(),
-      likedPromise,
-    ]);
-    return {
-      recipe: serverData.recipe,
-      isLiked,
-    };
-  }
-
-  const [recipe, isLiked] = await Promise.all([
-    getRecipe(recipeId),
-    likedPromise,
-  ]);
-  if (!recipe) {
-    throw data("Recipe not found", { status: 404 });
-  }
-  return {
-    recipe,
-    isLiked,
-  };
-}
-clientLoader.hydrate = true as const;
+// TODO(codelab): Export `clientLoader` (`clientLoader.hydrate = true as const`)
+// to reuse `serverLoader()` on initial hydration via `consumeInitialHydration()`,
+// query `getRecipe()` directly on SPA navigations, and resolve `isLiked` in parallel.
 
 export function shouldRevalidate({
   currentParams,
@@ -117,70 +47,17 @@ export function shouldRevalidate({
   return currentParams.recipeId !== nextParams.recipeId;
 }
 
-// Client mutations run with browser Firebase Auth credentials and automatically revalidate clientLoader
-export async function clientAction({
-  request,
-  params,
-}: Route.ClientActionArgs) {
-  const recipeId = params.recipeId;
-  if (!recipeId) {
-    throw data("No recipe ID provided", { status: 400 });
-  }
-
-  const user = await getUser();
-  if (!user) {
-    const recipePath = href("/recipes/:recipeId", { recipeId });
-    return redirect(
-      `${href("/login")}?redirectTo=${encodeURIComponent(recipePath)}`
-    );
-  }
-
-  const formData = await request.formData();
-  const rawIntent = formData.get("intent");
-  const intent = typeof rawIntent === "string" ? rawIntent : "";
-
-  try {
-    if (intent === "like") {
-      const nextLiked = formData.get("nextLiked") === "true";
-      if (nextLiked) {
-        await likeRecipe(user.uid, recipeId);
-      } else {
-        await unlikeRecipe(user.uid, recipeId);
-      }
-      return { ok: true };
-    }
-
-    if (intent === "rate") {
-      const rating = Number(formData.get("rating"));
-      if (Number.isNaN(rating) || rating < 1 || rating > 5) {
-        return data(
-          { ok: false, error: "Rating must be between 1 and 5." },
-          { status: 400 }
-        );
-      }
-      await addReview(recipeId, user.uid, rating);
-      return { ok: true };
-    }
-
-    if (intent === "delete") {
-      await deleteRecipe(recipeId);
-      return redirect(href("/recipes"));
-    }
-
-    return data({ ok: false, error: "Unsupported action." }, { status: 400 });
-  } catch (error) {
-    console.error(`[recipe.${intent}]`, error);
-    return data(
-      {
-        ok: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Could not save your change. Please try again.",
-      },
-      { status: 500 }
-    );
-  }
+// TODO(codelab): Implement `clientAction` for `like`, `rate`, and `delete` intents
+// using browser Firebase Auth credentials from `await getUser()`.
+export async function clientAction(): Promise<
+  | Response
+  | ReturnType<typeof data<{ ok: boolean; error: string }>>
+  | { ok: boolean }
+> {
+  throw data(
+    "TODO(codelab): Implement clientAction in app/routes/recipe.$recipeId.tsx.",
+    { status: 501 }
+  );
 }
 
 export default function RecipePage({ loaderData }: Route.ComponentProps) {

@@ -1,7 +1,6 @@
-import { Form, href, Link, redirect, useNavigation } from "react-router";
+import { Form, href, Link, useNavigation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { getUser, signOutUser } from "@/firebase/auth";
 
 export const handle = { hideHeaderActions: true };
 
@@ -14,9 +13,9 @@ export function headers() {
 }
 
 export async function clientAction() {
-  await getUser();
-  await signOutUser();
-  return redirect(href("/recipes"));
+  // TODO(codelab): Wait for `await getUser()`, call `await signOutUser()`,
+  // and `return redirect(href("/recipes"))`.
+  return null;
 }
 
 export default function LogoutPage() {

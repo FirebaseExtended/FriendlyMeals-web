@@ -16,12 +16,11 @@ let initialHref: string | null =
  * Firestore directly instead of hitting Cloud CDN via `serverLoader()`.
  */
 export function consumeInitialHydration(requestUrl: string): boolean {
-  if (initialHref === null) {
-    return false;
-  }
-  const matched = normalizeHref(requestUrl) === initialHref;
-  initialHref = null;
-  return matched;
+  // TODO(codelab): Return `true` at most once when `normalizeHref(requestUrl)`
+  // matches `initialHref`, then reset `initialHref` to `null`.
+  void initialHref;
+  void requestUrl;
+  return false;
 }
 
 /**
